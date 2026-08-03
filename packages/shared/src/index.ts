@@ -105,3 +105,38 @@ export type PostoRecord = {
   src: string | null;
   produtos: AnpProduto[];
 };
+
+export type PostoProdutoDto = {
+  produto: string;
+  tancagem: number | null;
+  unidMedidaTancagem: string | null;
+  qtdeBicos: number | null;
+};
+
+export type PostoSummaryDto = {
+  id: number;
+  codigoSimp: string | null;
+  cnpj: string;
+  razaoSocial: string;
+  endereco: string | null;
+  bairro: string | null;
+  cep: string | null;
+  uf: string;
+  municipio: string;
+  bandeira: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  statusSigaf: string | null;
+  distanciaMetros?: number;
+};
+
+export type PostoDetailDto = PostoSummaryDto & {
+  autorizacao: string | null;
+  complemento: string | null;
+  dataPublicacao: string | null;
+  dataVinculacao: string | null;
+  validacaoGeo: string | null;
+  srid: string | null;
+  src: string | null;
+  produtos: PostoProdutoDto[];
+};

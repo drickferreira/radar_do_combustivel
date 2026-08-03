@@ -63,6 +63,12 @@ npm run build -w @radar/shared
 DATABASE_URL=postgresql://radar:radar@127.0.0.1:5433/radar PORT=3000 npm run api:dev
 ```
 
-## App mobile (mais tarde)
+## API postos (Fase 2)
+
+```bash
+curl 'http://localhost:3000/postos/nearby?lat=-15.7942&lng=-47.8825&radiusMeters=5000&limit=5'
+curl 'http://localhost:3000/postos?uf=DF&limit=5'
+curl 'http://localhost:3000/openapi.json'
+```
 
 Aponte a base URL da API para a máquina local (ex.: `http://10.0.2.2:3000` no emulador Android, ou o IP da LAN no device). Cloud Run não é necessário nesta fase.

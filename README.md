@@ -58,7 +58,14 @@ npm run etl:cadastro:df   # smoke DF
 npm run etl:cadastro      # Brasil (ETL_UF=ALL)
 ```
 
-Guia completo: [docs/dev-local.md](docs/dev-local.md) · [Fase 1](docs/fases/01-cadastro.md)
+API postos (Fase 2):
+
+```bash
+curl 'http://localhost:3000/postos/nearby?lat=-15.7942&lng=-47.8825&radiusMeters=5000&limit=5'
+curl 'http://localhost:3000/openapi.json'
+```
+
+Guia: [docs/dev-local.md](docs/dev-local.md) · [Fase 1](docs/fases/01-cadastro.md) · [Fase 2](docs/fases/02-api-postos.md)
 
 ## Documentação
 

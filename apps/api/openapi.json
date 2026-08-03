@@ -1,0 +1,60 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Radar do Combustível API",
+    "version": "0.2.0",
+    "description": "API de leitura — postos ANP (Fase 2). Dados oficiais da ANP; consolidação nossa."
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health check",
+        "responses": {
+          "200": { "description": "OK" }
+        }
+      }
+    },
+    "/postos/nearby": {
+      "get": {
+        "summary": "Postos próximos",
+        "parameters": [
+          { "name": "lat", "in": "query", "required": true, "schema": { "type": "number" } },
+          { "name": "lng", "in": "query", "required": true, "schema": { "type": "number" } },
+          { "name": "radiusMeters", "in": "query", "schema": { "type": "integer", "default": 3000 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 50 } },
+          { "name": "uf", "in": "query", "schema": { "type": "string" } },
+          { "name": "bandeira", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Lista ordenada por distância" } }
+      }
+    },
+    "/postos": {
+      "get": {
+        "summary": "Busca/filtros",
+        "parameters": [
+          { "name": "cnpj", "in": "query", "schema": { "type": "string" } },
+          { "name": "uf", "in": "query", "schema": { "type": "string" } },
+          { "name": "municipio", "in": "query", "schema": { "type": "string" } },
+          { "name": "bandeira", "in": "query", "schema": { "type": "string" } },
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Trecho da razão social" },
+          { "name": "produto", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 50 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "default": 0 } }
+        ],
+        "responses": { "200": { "description": "Resultado paginado" } }
+      }
+    },
+    "/postos/{id}": {
+      "get": {
+        "summary": "Detalhe do posto",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detalhe com produtos" },
+          "404": { "description": "Não encontrado" }
+        }
+      }
+    }
+  }
+}
