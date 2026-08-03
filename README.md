@@ -51,7 +51,14 @@ PORT=3000 npm run api:dev
 
 App Expo fica para fases seguintes, apontando para a API local.
 
-Guia completo: [docs/dev-local.md](docs/dev-local.md)
+ETL cadastro ANP (Fase 1):
+
+```bash
+npm run etl:cadastro:df   # smoke DF
+npm run etl:cadastro      # Brasil (ETL_UF=ALL)
+```
+
+Guia completo: [docs/dev-local.md](docs/dev-local.md) · [Fase 1](docs/fases/01-cadastro.md)
 
 ## Documentação
 

@@ -41,6 +41,18 @@ Apagar dados do banco **e** `node_modules` do volume Docker:
 docker compose down -v
 ```
 
+## ETL cadastro ANP (Fase 1)
+
+```bash
+# smoke (DF)
+docker compose --profile etl run --rm -e ETL_UF=DF etl
+
+# Brasil inteiro
+docker compose --profile etl run --rm -e ETL_UF=ALL etl
+```
+
+Atalhos npm: `npm run etl:cadastro:df` · `npm run etl:cadastro`
+
 ## API no host (opcional)
 
 Só se quiser debugar fora do container, com o `db` do Compose no ar:

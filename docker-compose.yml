@@ -1,5 +1,6 @@
 # Desenvolvimento local: Compose sobe o ambiente e executa npm dentro do container.
 # A imagem de produção (apps/api/Dockerfile) fica para deploy futuro (Cloud Run).
+# ETL: docker compose --profile etl run --rm etl
 
 services:
   api:
@@ -23,6 +24,24 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  etl:
+    image: node:22-alpine
+    container_name: radar-etl
+    working_dir: /app
+    profiles: ['etl']
+    command: ['sh', 'infra/docker/etl-entrypoint.sh']
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://radar:radar@db:5432/radar}
+      ETL_UF: ${ETL_UF:-ALL}
+      ETL_DELAY_MS: ${ETL_DELAY_MS:-200}
+      ANP_REVENDEDORES_URL: ${ANP_REVENDEDORES_URL:-https://revendedoresapi.anp.gov.br}
+    volumes:
+      - .:/app
+      - radar_node_modules:/app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+
   db:
     image: postgis/postgis:16-3.4
     container_name: radar-db
@@ -34,6 +53,7 @@ services:
       - '${POSTGRES_PORT:-5433}:5432'
     volumes:
       - radar_pgdata:/var/lib/postgresql/data
+      - ./infra/sql:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
       interval: 5s

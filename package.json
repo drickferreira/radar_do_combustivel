@@ -17,6 +17,9 @@
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f api",
+    "etl:cadastro": "docker compose --profile etl run --rm etl",
+    "etl:cadastro:df": "docker compose --profile etl run --rm -e ETL_UF=DF etl",
+    "etl:dev": "npm run start -w @radar/etl",
     "format": "prettier --write ."
   },
   "engines": {

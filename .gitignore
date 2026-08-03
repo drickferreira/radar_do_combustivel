@@ -45,9 +45,8 @@ ios/Pods/
 android/.gradle/
 android/app/build/
 
-# Misc
-.tmp/
-tmp/
+# Dados locais / raw ANP (opcional)
+data/
 
 # Expo/Claude local
 apps/mobile/.claude/
