@@ -1,0 +1,29 @@
+{
+  "name": "radar-do-combustivel",
+  "private": true,
+  "version": "0.0.0",
+  "description": "App gratuito — postos ANP, qualidade, preços e proximidade",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "api:dev": "npm run dev -w @radar/api",
+    "api:start": "npm run start -w @radar/api",
+    "mobile:start": "npm run start -w @radar/mobile",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f api",
+    "format": "prettier --write ."
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.2"
+  }
+}

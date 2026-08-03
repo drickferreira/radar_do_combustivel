@@ -1,0 +1,14 @@
+{
+  "name": "@radar/etl",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ingestão ANP — implementação a partir da Fase 1",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2"
+  }
+}

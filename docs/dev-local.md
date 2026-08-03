@@ -1,0 +1,56 @@
+# Desenvolvimento local — Docker Compose
+
+Fluxo correto: **`docker compose up` executa o npm dentro do container**.  
+Você não precisa rodar `npm install` / `npm run api:dev` no host para o backend.
+
+O `apps/api/Dockerfile` é só para **imagem de produção** (Cloud Run), depois da validação local.
+
+## Subir backend (API + Postgres/PostGIS)
+
+Na raiz do monorepo:
+
+```bash
+cp .env.example .env
+docker compose up
+# ou em background:
+docker compose up -d
+docker compose logs -f api
+```
+
+Na primeira subida o container:
+
+1. `npm install`
+2. `npm run build -w @radar/shared`
+3. `npm run api:dev` (hot reload com `tsx watch`)
+
+Código montado em volume (`.:/app`) — editar arquivos no host reinicia a API.
+
+- API: http://localhost:3000/
+- Health: http://localhost:3000/health
+- Postgres/PostGIS: `localhost:5433` (user/senha/db: `radar` / `radar` / `radar`)
+
+Parar:
+
+```bash
+docker compose down
+```
+
+Apagar dados do banco **e** `node_modules` do volume Docker:
+
+```bash
+docker compose down -v
+```
+
+## API no host (opcional)
+
+Só se quiser debugar fora do container, com o `db` do Compose no ar:
+
+```bash
+npm install
+npm run build -w @radar/shared
+DATABASE_URL=postgresql://radar:radar@127.0.0.1:5433/radar PORT=3000 npm run api:dev
+```
+
+## App mobile (mais tarde)
+
+Aponte a base URL da API para a máquina local (ex.: `http://10.0.2.2:3000` no emulador Android, ou o IP da LAN no device). Cloud Run não é necessário nesta fase.

@@ -1,0 +1,46 @@
+# Desenvolvimento local: Compose sobe o ambiente e executa npm dentro do container.
+# A imagem de produção (apps/api/Dockerfile) fica para deploy futuro (Cloud Run).
+
+services:
+  api:
+    image: node:22-alpine
+    container_name: radar-api
+    working_dir: /app
+    command: ['sh', 'infra/docker/api-entrypoint.sh']
+    ports:
+      - '${API_PORT:-3000}:8080'
+    environment:
+      PORT: '8080'
+      HOST: '0.0.0.0'
+      NODE_ENV: development
+      DATABASE_URL: ${DATABASE_URL:-postgresql://radar:radar@db:5432/radar}
+      CHOKIDAR_USEPOLLING: 'true'
+    volumes:
+      - .:/app
+      - radar_node_modules:/app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: radar-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-radar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-radar}
+      POSTGRES_DB: ${POSTGRES_DB:-radar}
+    ports:
+      - '${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      - radar_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  radar_pgdata:
+  radar_node_modules:
