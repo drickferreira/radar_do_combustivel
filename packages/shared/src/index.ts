@@ -129,6 +129,8 @@ export type PostoSummaryDto = {
   statusSigaf: string | null;
   distanciaMetros?: number;
   score?: number | null;
+  /** Último preço SHPC do produto pedido (quando `precoProduto` na query). */
+  preco?: PostoPrecoDto | null;
 };
 
 export type PostoScoreDto = {
@@ -166,6 +168,18 @@ export type PmqcAmostraDto = {
   }>;
 };
 
+export type PostoPrecoDto = {
+  produto: string;
+  valorVenda: number;
+  valorCompra: number | null;
+  dataColeta: string;
+  unidade: string | null;
+};
+
+export type PostoCompareItemDto = PostoSummaryDto & {
+  preco: PostoPrecoDto | null;
+};
+
 export type PostoDetailDto = PostoSummaryDto & {
   autorizacao: string | null;
   complemento: string | null;
@@ -176,4 +190,5 @@ export type PostoDetailDto = PostoSummaryDto & {
   src: string | null;
   produtos: PostoProdutoDto[];
   scoreDetail?: PostoScoreDto | null;
+  precos?: PostoPrecoDto[];
 };

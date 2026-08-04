@@ -1,7 +1,9 @@
 import type {
   FiscalizacaoDto,
   PmqcAmostraDto,
+  PostoCompareItemDto,
   PostoDetailDto,
+  PostoPrecoDto,
   PostoProdutoDto,
   PostoScoreDto,
   PostoSummaryDto,
@@ -31,6 +33,11 @@ type PostoRow = {
   src: string | null;
   distancia_metros?: number | string | null;
   score?: number | string | null;
+  preco_produto?: string | null;
+  preco_valor_venda?: number | string | null;
+  preco_valor_compra?: number | string | null;
+  preco_data_coleta?: Date | string | null;
+  preco_unidade?: string | null;
 };
 
 type ProdutoRow = {
@@ -44,6 +51,19 @@ function dateToIso(value: Date | string | null): string | null {
   if (!value) return null;
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   return String(value).slice(0, 10);
+}
+
+function toPrecoFromRow(row: PostoRow): PostoPrecoDto | null {
+  if (row.preco_produto == null || row.preco_valor_venda == null || row.preco_data_coleta == null) {
+    return null;
+  }
+  return {
+    produto: row.preco_produto,
+    valorVenda: Number(row.preco_valor_venda),
+    valorCompra: row.preco_valor_compra == null ? null : Number(row.preco_valor_compra),
+    dataColeta: dateToIso(row.preco_data_coleta)!,
+    unidade: row.preco_unidade ?? null,
+  };
 }
 
 function toSummary(row: PostoRow): PostoSummaryDto {
@@ -66,6 +86,8 @@ function toSummary(row: PostoRow): PostoSummaryDto {
   if (row.distancia_metros != null) {
     dto.distanciaMetros = Math.round(Number(row.distancia_metros) * 10) / 10;
   }
+  const preco = toPrecoFromRow(row);
+  if (preco) dto.preco = preco;
   return dto;
 }
 
@@ -92,6 +114,7 @@ export type NearbyParams = {
   limit: number;
   uf?: string;
   bandeira?: string;
+  precoProduto?: string;
 };
 
 export async function findNearby(params: NearbyParams): Promise<PostoSummaryDto[]> {
@@ -106,15 +129,38 @@ export async function findNearby(params: NearbyParams): Promise<PostoSummaryDto[
     filters += ` AND UPPER(p.bandeira) = $${values.length}`;
   }
 
+  let precoJoin = '';
+  let precoSelect = '';
+  if (params.precoProduto) {
+    values.push(params.precoProduto.toUpperCase());
+    const idx = values.length;
+    precoJoin = `
+    LEFT JOIN LATERAL (
+      SELECT pp.produto, pp.valor_venda, pp.valor_compra, pp.data_coleta, pp.unidade
+      FROM posto_precos pp
+      WHERE pp.posto_id = p.id AND pp.produto = $${idx}::text
+      ORDER BY pp.data_coleta DESC
+      LIMIT 1
+    ) preco ON true`;
+    precoSelect = `
+      , preco.produto AS preco_produto
+      , preco.valor_venda AS preco_valor_venda
+      , preco.valor_compra AS preco_valor_compra
+      , preco.data_coleta AS preco_data_coleta
+      , preco.unidade AS preco_unidade`;
+  }
+
   const { rows } = await getPool().query<PostoRow>(
     `
-    SELECT ${SUMMARY_COLS},
+    SELECT ${SUMMARY_COLS}
+      ${precoSelect},
       ST_Distance(
         p.geom,
         ST_SetSRID(ST_MakePoint($1::float8, $2::float8), 4326)::geography
       ) AS distancia_metros
     FROM postos p
     LEFT JOIN posto_scores s ON s.posto_id = p.id
+    ${precoJoin}
     WHERE p.geom IS NOT NULL
       AND ST_DWithin(
         p.geom,
@@ -267,7 +313,123 @@ export async function getPostoById(id: number): Promise<PostoDetailDto | null> {
     src: row.src,
     produtos: produtos.rows.map(toProduto),
     scoreDetail: await getScore(id),
+    precos: await listLatestPrecos(id),
   };
+}
+
+export async function listLatestPrecos(postoId: number): Promise<PostoPrecoDto[]> {
+  const { rows } = await getPool().query<{
+    produto: string;
+    valor_venda: string;
+    valor_compra: string | null;
+    data_coleta: Date;
+    unidade: string | null;
+  }>(
+    `
+    SELECT DISTINCT ON (produto)
+      produto, valor_venda, valor_compra, data_coleta, unidade
+    FROM posto_precos
+    WHERE posto_id = $1
+    ORDER BY produto, data_coleta DESC
+    `,
+    [postoId],
+  );
+  return rows.map((r) => ({
+    produto: r.produto,
+    valorVenda: Number(r.valor_venda),
+    valorCompra: r.valor_compra == null ? null : Number(r.valor_compra),
+    dataColeta: dateToIso(r.data_coleta)!,
+    unidade: r.unidade,
+  }));
+}
+
+export async function listPrecosHistorico(
+  postoId: number,
+  opts: { produto?: string; limit?: number } = {},
+): Promise<PostoPrecoDto[]> {
+  const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
+  const values: unknown[] = [postoId];
+  let filter = '';
+  if (opts.produto) {
+    values.push(opts.produto.toUpperCase());
+    filter = ` AND produto = $${values.length}`;
+  }
+  values.push(limit);
+  const { rows } = await getPool().query<{
+    produto: string;
+    valor_venda: string;
+    valor_compra: string | null;
+    data_coleta: Date;
+    unidade: string | null;
+  }>(
+    `
+    SELECT produto, valor_venda, valor_compra, data_coleta, unidade
+    FROM posto_precos
+    WHERE posto_id = $1 ${filter}
+    ORDER BY data_coleta DESC, produto
+    LIMIT $${values.length}
+    `,
+    values,
+  );
+  return rows.map((r) => ({
+    produto: r.produto,
+    valorVenda: Number(r.valor_venda),
+    valorCompra: r.valor_compra == null ? null : Number(r.valor_compra),
+    dataColeta: dateToIso(r.data_coleta)!,
+    unidade: r.unidade,
+  }));
+}
+
+export async function comparePostos(opts: {
+  ids: number[];
+  produto: string;
+  lat?: number;
+  lng?: number;
+}): Promise<PostoCompareItemDto[]> {
+  const produto = opts.produto.toUpperCase();
+  const values: unknown[] = [opts.ids, produto];
+  let distanceSelect = ', NULL::float8 AS distancia_metros';
+  if (opts.lat != null && opts.lng != null) {
+    values.push(opts.lng, opts.lat);
+    distanceSelect = `,
+      CASE WHEN p.geom IS NULL THEN NULL
+      ELSE ST_Distance(
+        p.geom,
+        ST_SetSRID(ST_MakePoint($3::float8, $4::float8), 4326)::geography
+      ) END AS distancia_metros`;
+  }
+
+  const { rows } = await getPool().query<PostoRow>(
+    `
+    SELECT ${SUMMARY_COLS}
+      , preco.produto AS preco_produto
+      , preco.valor_venda AS preco_valor_venda
+      , preco.valor_compra AS preco_valor_compra
+      , preco.data_coleta AS preco_data_coleta
+      , preco.unidade AS preco_unidade
+      ${distanceSelect}
+    FROM postos p
+    LEFT JOIN posto_scores s ON s.posto_id = p.id
+    LEFT JOIN LATERAL (
+      SELECT pp.produto, pp.valor_venda, pp.valor_compra, pp.data_coleta, pp.unidade
+      FROM posto_precos pp
+      WHERE pp.posto_id = p.id AND pp.produto = $2::text
+      ORDER BY pp.data_coleta DESC
+      LIMIT 1
+    ) preco ON true
+    WHERE p.id = ANY($1::bigint[])
+    ORDER BY array_position($1::bigint[], p.id)
+    `,
+    values,
+  );
+
+  return rows.map((row) => {
+    const summary = toSummary(row);
+    return {
+      ...summary,
+      preco: toPrecoFromRow(row),
+    };
+  });
 }
 
 export async function listFiscalizacoes(postoId: number, limit = 50): Promise<FiscalizacaoDto[]> {

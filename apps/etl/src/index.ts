@@ -5,6 +5,7 @@ import { migrate } from './migrate.js';
 import { normalizeAnpItem } from './normalize.js';
 import { ingestPmqc } from './pmqc.js';
 import { computeScores } from './score.js';
+import { ingestShpc } from './shpc.js';
 import { upsertPostos } from './upsert.js';
 
 async function withRun(
@@ -104,8 +105,16 @@ async function main(): Promise<void> {
       await withRun(pool, 'radar_score', 'anp-like-v1', async () => ({
         upserted: await computeScores(pool),
       }));
+    } else if (job === 'precos' || job === 'shpc') {
+      const semesters = Number(process.env.SHPC_SEMESTERS ?? 1);
+      const uf = process.env.SHPC_UF ?? 'ALL';
+      await withRun(pool, 'anp_shpc', `semesters=${semesters};uf=${uf}`, async () => ({
+        upserted: await ingestShpc(pool, semesters),
+      }));
     } else {
-      throw new Error(`Unknown ETL_JOB=${job}. Use cadastro|pmqc|fiscalizacao|score|qualidade`);
+      throw new Error(
+        `Unknown ETL_JOB=${job}. Use cadastro|pmqc|fiscalizacao|score|qualidade|precos`,
+      );
     }
   } finally {
     await pool.end();

@@ -59,14 +59,17 @@ npm run etl:cadastro:df   # smoke DF
 npm run etl:cadastro      # Brasil (ETL_UF=ALL)
 ```
 
-API postos (Fase 2):
+API postos (Fase 2–4):
 
 ```bash
-curl 'http://localhost:3000/postos/nearby?lat=-15.7942&lng=-47.8825&radiusMeters=5000&limit=5'
+curl 'http://localhost:3000/postos/nearby?lat=-15.7942&lng=-47.8825&radiusMeters=5000&limit=5&precoProduto=GASOLINA'
+curl 'http://localhost:3000/postos/compare?ids=51,194&produto=GASOLINA&lat=-15.7942&lng=-47.8825'
 curl 'http://localhost:3000/openapi.json'
 ```
 
-Guia: [docs/dev-local.md](docs/dev-local.md) · [Fase 1](docs/fases/01-cadastro.md) · [Fase 2](docs/fases/02-api-postos.md)
+ETL preços SHPC: `npm run etl:precos` · `npm run etl:precos:df`
+
+Guia: [docs/dev-local.md](docs/dev-local.md) · [Fase 1](docs/fases/01-cadastro.md) · [Fase 2](docs/fases/02-api-postos.md) · [Fase 3](docs/fases/03-qualidade-score.md) · [Fase 4](docs/fases/04-precos-compare.md)
 
 ## Documentação
 

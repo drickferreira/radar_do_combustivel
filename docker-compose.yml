@@ -36,6 +36,8 @@ services:
       ETL_UF: ${ETL_UF:-ALL}
       ETL_DELAY_MS: ${ETL_DELAY_MS:-500}
       PMQC_MONTHS: ${PMQC_MONTHS:-6}
+      SHPC_SEMESTERS: ${SHPC_SEMESTERS:-1}
+      SHPC_UF: ${SHPC_UF:-ALL}
       ANP_REVENDEDORES_URL: ${ANP_REVENDEDORES_URL:-https://revendedoresapi.anp.gov.br}
     volumes:
       - .:/app

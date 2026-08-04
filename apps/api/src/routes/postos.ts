@@ -1,9 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import {
+  comparePostos,
   findNearby,
   getPostoById,
   listFiscalizacoes,
   listPmqc,
+  listPrecosHistorico,
   searchPostos,
 } from '../postos-repo.js';
 
@@ -31,6 +33,64 @@ function rateLimit(ip: string, limit = 120, windowMs = 60_000): boolean {
   if (current.count >= limit) return false;
   current.count += 1;
   return true;
+}
+
+const SHPC_DISCLAIMER =
+  'Preços da Série Histórica de Preços de Combustíveis (SHPC/ANP). Amostragem LPC — não é cotação em tempo real de todos os postos.';
+
+function parseIds(raw: unknown): number[] | null {
+  if (Array.isArray(raw)) {
+    const ids = raw.map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0);
+    return ids.length ? [...new Set(ids)] : null;
+  }
+  if (typeof raw === 'string' && raw.trim()) {
+    const ids = raw
+      .split(',')
+      .map((s) => Number(s.trim()))
+      .filter((n) => Number.isInteger(n) && n > 0);
+    return ids.length ? [...new Set(ids)] : null;
+  }
+  return null;
+}
+
+async function handleCompare(
+  reply: {
+    code: (n: number) => { send: (b: unknown) => unknown };
+    header: (k: string, v: string) => void;
+  },
+  input: { ids?: unknown; produto?: unknown; lat?: unknown; lng?: unknown },
+) {
+  const ids = parseIds(input.ids);
+  if (!ids || ids.length < 2 || ids.length > 3) {
+    return reply.code(400).send({ error: 'Provide 2 or 3 posto ids' });
+  }
+  const produto = String(input.produto ?? 'GASOLINA').trim();
+  if (!produto) {
+    return reply.code(400).send({ error: 'produto is required' });
+  }
+
+  let lat: number | undefined;
+  let lng: number | undefined;
+  if (input.lat != null || input.lng != null) {
+    if (input.lat == null || input.lng == null) {
+      return reply.code(400).send({ error: 'lat and lng must be provided together' });
+    }
+    lat = parseNumber(input.lat, 'lat');
+    lng = parseNumber(input.lng, 'lng');
+  }
+
+  const items = await comparePostos({ ids, produto, lat, lng });
+  if (items.length === 0) {
+    return reply.code(404).send({ error: 'No postos found for given ids' });
+  }
+
+  reply.header('Cache-Control', 'public, max-age=30');
+  return {
+    produto: produto.toUpperCase(),
+    count: items.length,
+    disclaimer: SHPC_DISCLAIMER,
+    items,
+  };
 }
 
 export async function postosRoutes(app: FastifyInstance): Promise<void> {
@@ -63,14 +123,33 @@ export async function postosRoutes(app: FastifyInstance): Promise<void> {
       limit,
       uf: q.uf,
       bandeira: q.bandeira,
+      precoProduto: q.precoProduto,
     });
 
     reply.header('Cache-Control', 'public, max-age=30');
     return {
-      query: { lat, lng, radiusMeters, limit, uf: q.uf ?? null, bandeira: q.bandeira ?? null },
+      query: {
+        lat,
+        lng,
+        radiusMeters,
+        limit,
+        uf: q.uf ?? null,
+        bandeira: q.bandeira ?? null,
+        precoProduto: q.precoProduto ?? null,
+      },
       count: items.length,
       items,
     };
+  });
+
+  app.get('/postos/compare', async (req, reply) => {
+    const q = req.query as Record<string, string | undefined>;
+    return handleCompare(reply, q);
+  });
+
+  app.post('/postos/compare', async (req, reply) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    return handleCompare(reply, body);
   });
 
   app.get('/postos/:id', async (req, reply) => {
@@ -84,6 +163,29 @@ export async function postosRoutes(app: FastifyInstance): Promise<void> {
     }
     reply.header('Cache-Control', 'public, max-age=60');
     return posto;
+  });
+
+  app.get('/postos/:id/precos', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    if (!/^\d+$/.test(id)) {
+      return reply.code(400).send({ error: 'id must be numeric' });
+    }
+    const posto = await getPostoById(Number(id));
+    if (!posto) {
+      return reply.code(404).send({ error: 'Posto not found' });
+    }
+    const q = req.query as Record<string, string | undefined>;
+    const items = await listPrecosHistorico(Number(id), {
+      produto: q.produto,
+      limit: Number(q.limit ?? 50) || 50,
+    });
+    reply.header('Cache-Control', 'public, max-age=60');
+    return {
+      postoId: Number(id),
+      count: items.length,
+      disclaimer: SHPC_DISCLAIMER,
+      items,
+    };
   });
 
   app.get('/postos/:id/fiscalizacoes', async (req, reply) => {

@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Radar do Combustível API",
-    "version": "0.3.0",
-    "description": "API de leitura — postos ANP, qualidade/score (Fase 3). Dados oficiais da ANP; consolidação nossa."
+    "version": "0.4.0",
+    "description": "API de leitura — postos ANP, qualidade/score, preços SHPC e comparação (Fase 4). Dados oficiais da ANP; consolidação nossa."
   },
   "paths": {
     "/health": {
@@ -16,16 +16,61 @@
     },
     "/postos/nearby": {
       "get": {
-        "summary": "Postos próximos (inclui score quando houver)",
+        "summary": "Postos próximos (score; preço opcional via precoProduto)",
         "parameters": [
           { "name": "lat", "in": "query", "required": true, "schema": { "type": "number" } },
           { "name": "lng", "in": "query", "required": true, "schema": { "type": "number" } },
           { "name": "radiusMeters", "in": "query", "schema": { "type": "integer", "default": 3000 } },
           { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 50 } },
           { "name": "uf", "in": "query", "schema": { "type": "string" } },
-          { "name": "bandeira", "in": "query", "schema": { "type": "string" } }
+          { "name": "bandeira", "in": "query", "schema": { "type": "string" } },
+          {
+            "name": "precoProduto",
+            "in": "query",
+            "schema": { "type": "string", "example": "GASOLINA" },
+            "description": "Inclui último preço SHPC deste produto"
+          }
         ],
         "responses": { "200": { "description": "Lista ordenada por distância" } }
+      }
+    },
+    "/postos/compare": {
+      "get": {
+        "summary": "Compara 2–3 postos (preço, score, distância)",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "example": "222,285" },
+            "description": "IDs separados por vírgula (2 ou 3)"
+          },
+          { "name": "produto", "in": "query", "schema": { "type": "string", "default": "GASOLINA" } },
+          { "name": "lat", "in": "query", "schema": { "type": "number" } },
+          { "name": "lng", "in": "query", "schema": { "type": "number" } }
+        ],
+        "responses": { "200": { "description": "Comparação" } }
+      },
+      "post": {
+        "summary": "Compara 2–3 postos (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["ids"],
+                "properties": {
+                  "ids": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 3 },
+                  "produto": { "type": "string", "default": "GASOLINA" },
+                  "lat": { "type": "number" },
+                  "lng": { "type": "number" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Comparação" } }
       }
     },
     "/postos": {
@@ -46,14 +91,25 @@
     },
     "/postos/{id}": {
       "get": {
-        "summary": "Detalhe do posto (score + scoreDetail)",
+        "summary": "Detalhe do posto (score + precos + scoreDetail)",
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
         ],
         "responses": {
-          "200": { "description": "Detalhe com produtos e score" },
+          "200": { "description": "Detalhe com produtos, score e preços" },
           "404": { "description": "Não encontrado" }
         }
+      }
+    },
+    "/postos/{id}/precos": {
+      "get": {
+        "summary": "Histórico de preços SHPC do posto",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "produto", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 50 } }
+        ],
+        "responses": { "200": { "description": "Lista de coletas" } }
       }
     },
     "/postos/{id}/fiscalizacoes": {

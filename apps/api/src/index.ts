@@ -10,7 +10,7 @@ import { postosRoutes } from './routes/postos.js';
 
 const PORT = Number(process.env.PORT ?? 8080);
 const HOST = process.env.HOST ?? '0.0.0.0';
-const VERSION = process.env.npm_package_version ?? '0.3.0';
+const VERSION = process.env.npm_package_version ?? '0.4.0';
 const NODE_ENV = process.env.NODE_ENV ?? 'production';
 const enableSwaggerUi = NODE_ENV === 'development';
 
@@ -63,8 +63,10 @@ async function main() {
     endpoints: [
       '/health',
       '/postos/nearby',
+      '/postos/compare',
       '/postos',
       '/postos/:id',
+      '/postos/:id/precos',
       '/postos/:id/fiscalizacoes',
       '/postos/:id/pmqc',
     ],
