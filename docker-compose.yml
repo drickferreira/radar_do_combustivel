@@ -32,8 +32,10 @@ services:
     command: ['sh', 'infra/docker/etl-entrypoint.sh']
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql://radar:radar@db:5432/radar}
+      ETL_JOB: ${ETL_JOB:-cadastro}
       ETL_UF: ${ETL_UF:-ALL}
-      ETL_DELAY_MS: ${ETL_DELAY_MS:-200}
+      ETL_DELAY_MS: ${ETL_DELAY_MS:-500}
+      PMQC_MONTHS: ${PMQC_MONTHS:-6}
       ANP_REVENDEDORES_URL: ${ANP_REVENDEDORES_URL:-https://revendedoresapi.anp.gov.br}
     volumes:
       - .:/app

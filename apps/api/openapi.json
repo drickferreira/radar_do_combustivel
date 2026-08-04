@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Radar do Combustível API",
-    "version": "0.2.0",
-    "description": "API de leitura — postos ANP (Fase 2). Dados oficiais da ANP; consolidação nossa."
+    "version": "0.3.0",
+    "description": "API de leitura — postos ANP, qualidade/score (Fase 3). Dados oficiais da ANP; consolidação nossa."
   },
   "paths": {
     "/health": {
@@ -16,7 +16,7 @@
     },
     "/postos/nearby": {
       "get": {
-        "summary": "Postos próximos",
+        "summary": "Postos próximos (inclui score quando houver)",
         "parameters": [
           { "name": "lat", "in": "query", "required": true, "schema": { "type": "number" } },
           { "name": "lng", "in": "query", "required": true, "schema": { "type": "number" } },
@@ -46,14 +46,34 @@
     },
     "/postos/{id}": {
       "get": {
-        "summary": "Detalhe do posto",
+        "summary": "Detalhe do posto (score + scoreDetail)",
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
         ],
         "responses": {
-          "200": { "description": "Detalhe com produtos" },
+          "200": { "description": "Detalhe com produtos e score" },
           "404": { "description": "Não encontrado" }
         }
+      }
+    },
+    "/postos/{id}/fiscalizacoes": {
+      "get": {
+        "summary": "Histórico de fiscalizações do posto",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 50 } }
+        ],
+        "responses": { "200": { "description": "Lista de fiscalizações" } }
+      }
+    },
+    "/postos/{id}/pmqc": {
+      "get": {
+        "summary": "Amostras PMQC (cadastro positivo)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 50 } }
+        ],
+        "responses": { "200": { "description": "Amostras e ensaios" } }
       }
     }
   }

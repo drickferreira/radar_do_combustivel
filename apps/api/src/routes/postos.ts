@@ -1,5 +1,11 @@
 import type { FastifyInstance } from 'fastify';
-import { findNearby, getPostoById, searchPostos } from '../postos-repo.js';
+import {
+  findNearby,
+  getPostoById,
+  listFiscalizacoes,
+  listPmqc,
+  searchPostos,
+} from '../postos-repo.js';
 
 function parseNumber(value: unknown, name: string): number {
   const n = Number(value);
@@ -78,6 +84,46 @@ export async function postosRoutes(app: FastifyInstance): Promise<void> {
     }
     reply.header('Cache-Control', 'public, max-age=60');
     return posto;
+  });
+
+  app.get('/postos/:id/fiscalizacoes', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    if (!/^\d+$/.test(id)) {
+      return reply.code(400).send({ error: 'id must be numeric' });
+    }
+    const posto = await getPostoById(Number(id));
+    if (!posto) {
+      return reply.code(404).send({ error: 'Posto not found' });
+    }
+    const items = await listFiscalizacoes(Number(id));
+    reply.header('Cache-Control', 'public, max-age=60');
+    return {
+      postoId: Number(id),
+      count: items.length,
+      disclaimer:
+        'Autuações podem não ser definitivas até o fim do processo sancionador (contraditório).',
+      items,
+    };
+  });
+
+  app.get('/postos/:id/pmqc', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    if (!/^\d+$/.test(id)) {
+      return reply.code(400).send({ error: 'id must be numeric' });
+    }
+    const posto = await getPostoById(Number(id));
+    if (!posto) {
+      return reply.code(404).send({ error: 'Posto not found' });
+    }
+    const items = await listPmqc(Number(id));
+    reply.header('Cache-Control', 'public, max-age=60');
+    return {
+      postoId: Number(id),
+      count: items.length,
+      disclaimer:
+        'Dados abertos do PMQC são cadastro positivo (apenas amostras conformes publicadas pela ANP).',
+      items,
+    };
   });
 
   app.get('/postos', async (req, reply) => {

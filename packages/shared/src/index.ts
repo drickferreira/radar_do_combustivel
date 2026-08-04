@@ -128,6 +128,42 @@ export type PostoSummaryDto = {
   longitude: number | null;
   statusSigaf: string | null;
   distanciaMetros?: number;
+  score?: number | null;
+};
+
+export type PostoScoreDto = {
+  score: number;
+  penalty: number;
+  formulaVersion: string;
+  infracoes2y: number;
+  infracoes2a5y: number;
+  disclaimer: string;
+  computedAt: string;
+};
+
+export type FiscalizacaoDto = {
+  id: number;
+  dataDf: string | null;
+  numeroDocumento: string | null;
+  segmento: string | null;
+  procedimento: string | null;
+  resultado: string | null;
+  isInfracao: boolean;
+};
+
+export type PmqcAmostraDto = {
+  id: number;
+  amostraCodigo: string;
+  dataColeta: string | null;
+  grupoProduto: string | null;
+  produto: string | null;
+  conformeGeral: boolean | null;
+  ensaios: Array<{
+    ensaio: string;
+    resultado: string | null;
+    unidade: string | null;
+    conforme: boolean | null;
+  }>;
 };
 
 export type PostoDetailDto = PostoSummaryDto & {
@@ -139,4 +175,5 @@ export type PostoDetailDto = PostoSummaryDto & {
   srid: string | null;
   src: string | null;
   produtos: PostoProdutoDto[];
+  scoreDetail?: PostoScoreDto | null;
 };

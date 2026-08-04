@@ -1,6 +1,9 @@
 import type {
+  FiscalizacaoDto,
+  PmqcAmostraDto,
   PostoDetailDto,
   PostoProdutoDto,
+  PostoScoreDto,
   PostoSummaryDto,
 } from '@radar/shared';
 import { getPool } from './db.js';
@@ -27,6 +30,7 @@ type PostoRow = {
   srid: string | null;
   src: string | null;
   distancia_metros?: number | string | null;
+  score?: number | string | null;
 };
 
 type ProdutoRow = {
@@ -57,6 +61,7 @@ function toSummary(row: PostoRow): PostoSummaryDto {
     latitude: row.latitude,
     longitude: row.longitude,
     statusSigaf: row.status_sigaf,
+    score: row.score == null ? null : Number(row.score),
   };
   if (row.distancia_metros != null) {
     dto.distanciaMetros = Math.round(Number(row.distancia_metros) * 10) / 10;
@@ -74,9 +79,10 @@ function toProduto(row: ProdutoRow): PostoProdutoDto {
 }
 
 const SUMMARY_COLS = `
-  id, codigo_simp, cnpj, autorizacao, razao_social, endereco, complemento,
-  bairro, cep, uf, municipio, bandeira, data_publicacao, data_vinculacao,
-  latitude, longitude, validacao_geo, status_sigaf, srid, src
+  p.id, p.codigo_simp, p.cnpj, p.autorizacao, p.razao_social, p.endereco, p.complemento,
+  p.bairro, p.cep, p.uf, p.municipio, p.bandeira, p.data_publicacao, p.data_vinculacao,
+  p.latitude, p.longitude, p.validacao_geo, p.status_sigaf, p.srid, p.src,
+  s.score
 `;
 
 export type NearbyParams = {
@@ -89,33 +95,29 @@ export type NearbyParams = {
 };
 
 export async function findNearby(params: NearbyParams): Promise<PostoSummaryDto[]> {
-  const values: unknown[] = [
-    params.lng,
-    params.lat,
-    params.radiusMeters,
-    params.limit,
-  ];
+  const values: unknown[] = [params.lng, params.lat, params.radiusMeters, params.limit];
   let filters = '';
   if (params.uf) {
     values.push(params.uf.toUpperCase());
-    filters += ` AND uf = $${values.length}`;
+    filters += ` AND p.uf = $${values.length}`;
   }
   if (params.bandeira) {
     values.push(params.bandeira.toUpperCase());
-    filters += ` AND UPPER(bandeira) = $${values.length}`;
+    filters += ` AND UPPER(p.bandeira) = $${values.length}`;
   }
 
   const { rows } = await getPool().query<PostoRow>(
     `
     SELECT ${SUMMARY_COLS},
       ST_Distance(
-        geom,
+        p.geom,
         ST_SetSRID(ST_MakePoint($1::float8, $2::float8), 4326)::geography
       ) AS distancia_metros
-    FROM postos
-    WHERE geom IS NOT NULL
+    FROM postos p
+    LEFT JOIN posto_scores s ON s.posto_id = p.id
+    WHERE p.geom IS NOT NULL
       AND ST_DWithin(
-        geom,
+        p.geom,
         ST_SetSRID(ST_MakePoint($1::float8, $2::float8), 4326)::geography,
         $3::float8
       )
@@ -147,36 +149,35 @@ export async function searchPostos(
 
   if (params.cnpj) {
     values.push(params.cnpj.replace(/\D/g, ''));
-    where.push(`cnpj = $${values.length}`);
+    where.push(`p.cnpj = $${values.length}`);
   }
   if (params.uf) {
     values.push(params.uf.toUpperCase());
-    where.push(`uf = $${values.length}`);
+    where.push(`p.uf = $${values.length}`);
   }
   if (params.municipio) {
     values.push(params.municipio.toUpperCase());
-    where.push(`UPPER(municipio) = $${values.length}`);
+    where.push(`UPPER(p.municipio) = $${values.length}`);
   }
   if (params.bandeira) {
     values.push(params.bandeira.toUpperCase());
-    where.push(`UPPER(bandeira) = $${values.length}`);
+    where.push(`UPPER(p.bandeira) = $${values.length}`);
   }
   if (params.q) {
     values.push(`%${params.q.toUpperCase()}%`);
-    where.push(`UPPER(razao_social) LIKE $${values.length}`);
+    where.push(`UPPER(p.razao_social) LIKE $${values.length}`);
   }
   if (params.produto) {
     values.push(params.produto.toUpperCase());
     where.push(`EXISTS (
       SELECT 1 FROM posto_produtos pp
-      WHERE pp.posto_id = postos.id AND UPPER(pp.produto) LIKE '%' || $${values.length} || '%'
+      WHERE pp.posto_id = p.id AND UPPER(pp.produto) LIKE '%' || $${values.length} || '%'
     )`);
   }
 
   const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
-
   const countResult = await getPool().query<{ total: string }>(
-    `SELECT COUNT(*)::text AS total FROM postos ${whereSql}`,
+    `SELECT COUNT(*)::text AS total FROM postos p ${whereSql}`,
     values,
   );
 
@@ -188,9 +189,10 @@ export async function searchPostos(
   const { rows } = await getPool().query<PostoRow>(
     `
     SELECT ${SUMMARY_COLS}
-    FROM postos
+    FROM postos p
+    LEFT JOIN posto_scores s ON s.posto_id = p.id
     ${whereSql}
-    ORDER BY municipio, razao_social
+    ORDER BY p.municipio, p.razao_social
     LIMIT $${limitIdx} OFFSET $${offsetIdx}
     `,
     values,
@@ -202,9 +204,43 @@ export async function searchPostos(
   };
 }
 
+export async function getScore(postoId: number): Promise<PostoScoreDto | null> {
+  const { rows } = await getPool().query<{
+    score: string;
+    penalty: string;
+    formula_version: string;
+    infracoes_2y: number;
+    infracoes_2a5y: number;
+    disclaimer: string;
+    computed_at: Date;
+  }>(
+    `
+    SELECT score, penalty, formula_version, infracoes_2y, infracoes_2a5y, disclaimer, computed_at
+    FROM posto_scores WHERE posto_id = $1
+    `,
+    [postoId],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    score: Number(row.score),
+    penalty: Number(row.penalty),
+    formulaVersion: row.formula_version,
+    infracoes2y: Number(row.infracoes_2y),
+    infracoes2a5y: Number(row.infracoes_2a5y),
+    disclaimer: row.disclaimer,
+    computedAt: row.computed_at.toISOString(),
+  };
+}
+
 export async function getPostoById(id: number): Promise<PostoDetailDto | null> {
   const { rows } = await getPool().query<PostoRow>(
-    `SELECT ${SUMMARY_COLS} FROM postos WHERE id = $1`,
+    `
+    SELECT ${SUMMARY_COLS}
+    FROM postos p
+    LEFT JOIN posto_scores s ON s.posto_id = p.id
+    WHERE p.id = $1
+    `,
     [id],
   );
   const row = rows[0];
@@ -220,9 +256,8 @@ export async function getPostoById(id: number): Promise<PostoDetailDto | null> {
     [id],
   );
 
-  const summary = toSummary(row);
   return {
-    ...summary,
+    ...toSummary(row),
     autorizacao: row.autorizacao,
     complemento: row.complemento,
     dataPublicacao: dateToIso(row.data_publicacao),
@@ -231,5 +266,86 @@ export async function getPostoById(id: number): Promise<PostoDetailDto | null> {
     srid: row.srid,
     src: row.src,
     produtos: produtos.rows.map(toProduto),
+    scoreDetail: await getScore(id),
   };
+}
+
+export async function listFiscalizacoes(postoId: number, limit = 50): Promise<FiscalizacaoDto[]> {
+  const { rows } = await getPool().query<{
+    id: string;
+    data_df: Date | null;
+    numero_documento: string | null;
+    segmento: string | null;
+    procedimento: string | null;
+    resultado: string | null;
+    is_infracao: boolean;
+  }>(
+    `
+    SELECT id, data_df, numero_documento, segmento, procedimento, resultado, is_infracao
+    FROM fiscalizacoes
+    WHERE posto_id = $1
+    ORDER BY data_df DESC NULLS LAST
+    LIMIT $2
+    `,
+    [postoId, limit],
+  );
+  return rows.map((r) => ({
+    id: Number(r.id),
+    dataDf: dateToIso(r.data_df),
+    numeroDocumento: r.numero_documento,
+    segmento: r.segmento,
+    procedimento: r.procedimento,
+    resultado: r.resultado,
+    isInfracao: r.is_infracao,
+  }));
+}
+
+export async function listPmqc(postoId: number, limit = 20): Promise<PmqcAmostraDto[]> {
+  const { rows } = await getPool().query<{
+    id: string;
+    amostra_codigo: string;
+    data_coleta: Date | null;
+    grupo_produto: string | null;
+    produto: string | null;
+  }>(
+    `
+    SELECT id, amostra_codigo, data_coleta, grupo_produto, produto
+    FROM pmqc_amostras
+    WHERE posto_id = $1
+    ORDER BY data_coleta DESC NULLS LAST
+    LIMIT $2
+    `,
+    [postoId, limit],
+  );
+
+  const out: PmqcAmostraDto[] = [];
+  for (const amostra of rows) {
+    const ensaios = await getPool().query<{
+      ensaio: string;
+      resultado: string | null;
+      unidade: string | null;
+      conforme: boolean | null;
+    }>(
+      `SELECT ensaio, resultado, unidade, conforme FROM pmqc_ensaios WHERE amostra_id = $1 ORDER BY ensaio`,
+      [amostra.id],
+    );
+    const conformeVals = ensaios.rows.map((e) => e.conforme).filter((v) => v != null);
+    const conformeGeral =
+      conformeVals.length === 0 ? null : conformeVals.every((v) => v === true);
+    out.push({
+      id: Number(amostra.id),
+      amostraCodigo: amostra.amostra_codigo,
+      dataColeta: dateToIso(amostra.data_coleta),
+      grupoProduto: amostra.grupo_produto,
+      produto: amostra.produto,
+      conformeGeral,
+      ensaios: ensaios.rows.map((e) => ({
+        ensaio: e.ensaio,
+        resultado: e.resultado,
+        unidade: e.unidade,
+        conforme: e.conforme,
+      })),
+    });
+  }
+  return out;
 }
