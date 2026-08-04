@@ -37,6 +37,7 @@ Não publicamos Cloud Run nesta fase. Backend local via Docker:
 cp .env.example .env
 npm run docker:up
 curl http://localhost:3000/health
+# Swagger UI (NODE_ENV=development): http://localhost:3000/docs
 ```
 
 O Compose sobe Postgres/PostGIS e um container Node que roda `npm install` + API com hot reload. Detalhes: [docs/dev-local.md](docs/dev-local.md).

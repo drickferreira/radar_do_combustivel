@@ -12,6 +12,8 @@
     "test": "node --import tsx --test src/**/*.test.ts"
   },
   "dependencies": {
+    "@fastify/swagger": "^9.8.1",
+    "@fastify/swagger-ui": "^6.1.1",
     "@radar/shared": "*",
     "fastify": "^5.4.0",
     "pg": "^8.16.3"

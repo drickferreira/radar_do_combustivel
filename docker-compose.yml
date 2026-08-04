@@ -13,7 +13,7 @@ services:
     environment:
       PORT: '8080'
       HOST: '0.0.0.0'
-      NODE_ENV: development
+      NODE_ENV: ${NODE_ENV:-development}
       DATABASE_URL: ${DATABASE_URL:-postgresql://radar:radar@db:5432/radar}
       CHOKIDAR_USEPOLLING: 'true'
     volumes:
