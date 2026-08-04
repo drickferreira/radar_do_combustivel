@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { clamp, isLatLngValid, parseIds, parseNumber } from '../http.js';
 import {
   comparePostos,
   findNearby,
@@ -9,49 +10,8 @@ import {
   searchPostos,
 } from '../postos-repo.js';
 
-function parseNumber(value: unknown, name: string): number {
-  const n = Number(value);
-  if (!Number.isFinite(n)) {
-    throw Object.assign(new Error(`Invalid ${name}`), { statusCode: 400 });
-  }
-  return n;
-}
-
-function clamp(n: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, n));
-}
-
-const hits = new Map<string, { count: number; resetAt: number }>();
-
-function rateLimit(ip: string, limit = 120, windowMs = 60_000): boolean {
-  const now = Date.now();
-  const current = hits.get(ip);
-  if (!current || current.resetAt <= now) {
-    hits.set(ip, { count: 1, resetAt: now + windowMs });
-    return true;
-  }
-  if (current.count >= limit) return false;
-  current.count += 1;
-  return true;
-}
-
 const SHPC_DISCLAIMER =
   'Preços da Série Histórica de Preços de Combustíveis (SHPC/ANP). Amostragem LPC — não é cotação em tempo real de todos os postos.';
-
-function parseIds(raw: unknown): number[] | null {
-  if (Array.isArray(raw)) {
-    const ids = raw.map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0);
-    return ids.length ? [...new Set(ids)] : null;
-  }
-  if (typeof raw === 'string' && raw.trim()) {
-    const ids = raw
-      .split(',')
-      .map((s) => Number(s.trim()))
-      .filter((n) => Number.isInteger(n) && n > 0);
-    return ids.length ? [...new Set(ids)] : null;
-  }
-  return null;
-}
 
 async function handleCompare(
   reply: {
@@ -62,18 +22,21 @@ async function handleCompare(
 ) {
   const ids = parseIds(input.ids);
   if (!ids || ids.length < 2 || ids.length > 3) {
-    return reply.code(400).send({ error: 'Provide 2 or 3 posto ids' });
+    return reply.code(400).send({ error: 'Provide 2 or 3 posto ids', statusCode: 400 });
   }
   const produto = String(input.produto ?? 'GASOLINA').trim();
   if (!produto) {
-    return reply.code(400).send({ error: 'produto is required' });
+    return reply.code(400).send({ error: 'produto is required', statusCode: 400 });
   }
 
   let lat: number | undefined;
   let lng: number | undefined;
   if (input.lat != null || input.lng != null) {
     if (input.lat == null || input.lng == null) {
-      return reply.code(400).send({ error: 'lat and lng must be provided together' });
+      return reply.code(400).send({
+        error: 'lat and lng must be provided together',
+        statusCode: 400,
+      });
     }
     lat = parseNumber(input.lat, 'lat');
     lng = parseNumber(input.lng, 'lng');
@@ -81,7 +44,7 @@ async function handleCompare(
 
   const items = await comparePostos({ ids, produto, lat, lng });
   if (items.length === 0) {
-    return reply.code(404).send({ error: 'No postos found for given ids' });
+    return reply.code(404).send({ error: 'No postos found for given ids', statusCode: 404 });
   }
 
   reply.header('Cache-Control', 'public, max-age=30');
@@ -94,23 +57,16 @@ async function handleCompare(
 }
 
 export async function postosRoutes(app: FastifyInstance): Promise<void> {
-  app.addHook('onRequest', async (req, reply) => {
-    const ip = req.ip || 'unknown';
-    if (!rateLimit(ip)) {
-      return reply.code(429).send({ error: 'Too Many Requests' });
-    }
-  });
-
   app.get('/postos/nearby', async (req, reply) => {
     const q = req.query as Record<string, string | undefined>;
     if (q.lat == null || q.lng == null) {
-      return reply.code(400).send({ error: 'lat and lng are required' });
+      return reply.code(400).send({ error: 'lat and lng are required', statusCode: 400 });
     }
 
     const lat = parseNumber(q.lat, 'lat');
     const lng = parseNumber(q.lng, 'lng');
-    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-      return reply.code(400).send({ error: 'lat/lng out of range' });
+    if (!isLatLngValid(lat, lng)) {
+      return reply.code(400).send({ error: 'lat/lng out of range', statusCode: 400 });
     }
 
     const radiusMeters = clamp(Number(q.radiusMeters ?? 3000) || 3000, 100, 50_000);
@@ -155,11 +111,11 @@ export async function postosRoutes(app: FastifyInstance): Promise<void> {
   app.get('/postos/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
     if (!/^\d+$/.test(id)) {
-      return reply.code(400).send({ error: 'id must be numeric' });
+      return reply.code(400).send({ error: 'id must be numeric', statusCode: 400 });
     }
     const posto = await getPostoById(Number(id));
     if (!posto) {
-      return reply.code(404).send({ error: 'Posto not found' });
+      return reply.code(404).send({ error: 'Posto not found', statusCode: 404 });
     }
     reply.header('Cache-Control', 'public, max-age=60');
     return posto;
@@ -168,11 +124,11 @@ export async function postosRoutes(app: FastifyInstance): Promise<void> {
   app.get('/postos/:id/precos', async (req, reply) => {
     const { id } = req.params as { id: string };
     if (!/^\d+$/.test(id)) {
-      return reply.code(400).send({ error: 'id must be numeric' });
+      return reply.code(400).send({ error: 'id must be numeric', statusCode: 400 });
     }
     const posto = await getPostoById(Number(id));
     if (!posto) {
-      return reply.code(404).send({ error: 'Posto not found' });
+      return reply.code(404).send({ error: 'Posto not found', statusCode: 404 });
     }
     const q = req.query as Record<string, string | undefined>;
     const items = await listPrecosHistorico(Number(id), {
@@ -191,11 +147,11 @@ export async function postosRoutes(app: FastifyInstance): Promise<void> {
   app.get('/postos/:id/fiscalizacoes', async (req, reply) => {
     const { id } = req.params as { id: string };
     if (!/^\d+$/.test(id)) {
-      return reply.code(400).send({ error: 'id must be numeric' });
+      return reply.code(400).send({ error: 'id must be numeric', statusCode: 400 });
     }
     const posto = await getPostoById(Number(id));
     if (!posto) {
-      return reply.code(404).send({ error: 'Posto not found' });
+      return reply.code(404).send({ error: 'Posto not found', statusCode: 404 });
     }
     const items = await listFiscalizacoes(Number(id));
     reply.header('Cache-Control', 'public, max-age=60');
@@ -211,11 +167,11 @@ export async function postosRoutes(app: FastifyInstance): Promise<void> {
   app.get('/postos/:id/pmqc', async (req, reply) => {
     const { id } = req.params as { id: string };
     if (!/^\d+$/.test(id)) {
-      return reply.code(400).send({ error: 'id must be numeric' });
+      return reply.code(400).send({ error: 'id must be numeric', statusCode: 400 });
     }
     const posto = await getPostoById(Number(id));
     if (!posto) {
-      return reply.code(404).send({ error: 'Posto not found' });
+      return reply.code(404).send({ error: 'Posto not found', statusCode: 404 });
     }
     const items = await listPmqc(Number(id));
     reply.header('Cache-Control', 'public, max-age=60');
@@ -237,6 +193,7 @@ export async function postosRoutes(app: FastifyInstance): Promise<void> {
     if (!hasFilter) {
       return reply.code(400).send({
         error: 'Provide at least one filter: cnpj, uf, municipio, bandeira, q, produto',
+        statusCode: 400,
       });
     }
 

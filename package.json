@@ -23,7 +23,9 @@
     "etl:precos": "docker compose --profile etl run --rm -e ETL_JOB=precos etl",
     "etl:precos:df": "docker compose --profile etl run --rm -e ETL_JOB=precos -e SHPC_UF=DF etl",
     "etl:dev": "npm run start -w @radar/etl",
-    "format": "prettier --write ."
+    "smoke:api": "bash scripts/smoke-api.sh",
+    "format": "prettier --write .",
+    "test:coverage": "npm run test:coverage --workspaces --if-present"
   },
   "engines": {
     "node": ">=20"

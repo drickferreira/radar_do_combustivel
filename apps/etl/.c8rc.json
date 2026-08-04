@@ -1,0 +1,15 @@
+{
+  "all": true,
+  "include": ["src/**/*.ts"],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/index.ts",
+    "src/anp.ts",
+    "src/fiscalizacao.ts",
+    "src/pmqc.ts",
+    "src/upsert.ts",
+    "src/migrate.ts"
+  ],
+  "reporter": ["text", "text-summary"],
+  "check-coverage": false
+}

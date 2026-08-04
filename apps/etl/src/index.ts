@@ -111,9 +111,11 @@ async function main(): Promise<void> {
       await withRun(pool, 'anp_shpc', `semesters=${semesters};uf=${uf}`, async () => ({
         upserted: await ingestShpc(pool, semesters),
       }));
+    } else if (job === 'migrate') {
+      console.log('[etl] migrations only');
     } else {
       throw new Error(
-        `Unknown ETL_JOB=${job}. Use cadastro|pmqc|fiscalizacao|score|qualidade|precos`,
+        `Unknown ETL_JOB=${job}. Use cadastro|pmqc|fiscalizacao|score|qualidade|precos|migrate`,
       );
     }
   } finally {

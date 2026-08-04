@@ -2,15 +2,24 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Radar do Combustível API",
-    "version": "0.4.0",
-    "description": "API de leitura — postos ANP, qualidade/score, preços SHPC e comparação (Fase 4). Dados oficiais da ANP; consolidação nossa."
+    "version": "0.5.0",
+    "description": "API de leitura MVP backend — postos, qualidade/score, preços SHPC e comparação (Fase 5)."
   },
   "paths": {
     "/health": {
       "get": {
-        "summary": "Health check",
+        "summary": "Health check (ok|degraded + database)",
         "responses": {
           "200": { "description": "OK" }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "Readiness (503 se DB down)",
+        "responses": {
+          "200": { "description": "Ready" },
+          "503": { "description": "Not ready" }
         }
       }
     },

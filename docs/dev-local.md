@@ -27,8 +27,10 @@ Código montado em volume (`.:/app`) — editar arquivos no host reinicia a API.
 
 - API: http://localhost:3000/
 - Health: http://localhost:3000/health
+- Ready: http://localhost:3000/ready
 - Swagger UI (só com `NODE_ENV=development`): http://localhost:3000/docs
 - OpenAPI: http://localhost:3000/openapi.json
+- Smoke aceite: `npm run smoke:api`
 - Postgres/PostGIS: `localhost:5433` (user/senha/db: `radar` / `radar` / `radar`)
 
 Parar:

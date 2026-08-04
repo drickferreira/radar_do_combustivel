@@ -10,9 +10,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint-typecheck:
+  lint-typecheck-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: radar
+          POSTGRES_PASSWORD: radar
+          POSTGRES_DB: radar
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U radar -d radar"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+
+    env:
+      NODE_ENV: test
+      RATE_LIMIT_MAX: '1000'
+      DATABASE_URL: postgresql://radar:radar@127.0.0.1:5432/radar
+
     steps:
       - uses: actions/checkout@v4
 
@@ -30,5 +50,8 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Test API smoke
-        run: npm run test -w @radar/api
+      - name: Apply migrations
+        run: ETL_JOB=migrate npm run start -w @radar/etl
+
+      - name: Test with coverage
+        run: npm run test:coverage

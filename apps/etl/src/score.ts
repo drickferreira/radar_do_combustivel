@@ -17,10 +17,10 @@ type AggRow = {
   infracoes_2a5y: string;
 };
 
-function computeScore(infracoes2y: number, infracoes2a5y: number): {
-  score: number;
-  penalty: number;
-} {
+export function computeScore(
+  infracoes2y: number,
+  infracoes2a5y: number,
+): { score: number; penalty: number } {
   const penalty = infracoes2y * 2 + infracoes2a5y * 1;
   const score = Math.max(0, Math.min(5, Math.round((5 - penalty * 0.5) * 10) / 10));
   return { score, penalty };

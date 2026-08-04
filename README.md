@@ -69,7 +69,9 @@ curl 'http://localhost:3000/openapi.json'
 
 ETL preços SHPC: `npm run etl:precos` · `npm run etl:precos:df`
 
-Guia: [docs/dev-local.md](docs/dev-local.md) · [Fase 1](docs/fases/01-cadastro.md) · [Fase 2](docs/fases/02-api-postos.md) · [Fase 3](docs/fases/03-qualidade-score.md) · [Fase 4](docs/fases/04-precos-compare.md)
+Guia: [docs/dev-local.md](docs/dev-local.md) · [Fase 1](docs/fases/01-cadastro.md) · [Fase 2](docs/fases/02-api-postos.md) · [Fase 3](docs/fases/03-qualidade-score.md) · [Fase 4](docs/fases/04-precos-compare.md) · [Fase 5](docs/fases/05-hardening.md)
+
+Aceite HTTP do MVP backend: `npm run smoke:api`
 
 ## Documentação
 

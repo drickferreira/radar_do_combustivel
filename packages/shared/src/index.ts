@@ -5,7 +5,7 @@ export const APP_NAME = 'Radar do Combustível';
 export const API_HEALTH_PATH = '/health';
 
 export type HealthStatus = {
-  status: 'ok';
+  status: 'ok' | 'degraded';
   service: string;
   version: string;
   timestamp: string;

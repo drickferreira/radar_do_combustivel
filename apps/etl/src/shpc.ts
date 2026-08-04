@@ -34,18 +34,18 @@ type PriceRow = {
   municipio: string | null;
 };
 
-function stripBom(s: string): string {
+export function stripBom(s: string): string {
   return s.charCodeAt(0) === 0xfeff ? s.slice(1) : s;
 }
 
-function parseBrNumber(raw: string): number | null {
+export function parseBrNumber(raw: string): number | null {
   const t = raw.trim().replace(/\./g, '').replace(',', '.');
   if (!t) return null;
   const n = Number(t);
   return Number.isFinite(n) ? n : null;
 }
 
-function parseBrDate(raw: string): string | null {
+export function parseBrDate(raw: string): string | null {
   const m = raw.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   if (!m) return null;
   return `${m[3]}-${m[2]}-${m[1]}`;
@@ -68,7 +68,7 @@ export function recentSemesters(count: number, from = new Date()): string[] {
   return out;
 }
 
-function parseCsvLine(line: string): string[] {
+export function parseCsvLine(line: string): string[] {
   const cols: string[] = [];
   let cur = '';
   let inQuotes = false;
@@ -94,7 +94,10 @@ function parseCsvLine(line: string): string[] {
   return cols;
 }
 
-function mapRow(cols: string[], headerIndex: Record<string, number>): PriceRow | null {
+export function mapShpcRow(
+  cols: string[],
+  headerIndex: Record<string, number>,
+): PriceRow | null {
   const get = (name: string) => cols[headerIndex[name]]?.trim() ?? '';
   const cnpj = digitsOnly(get('CNPJ da Revenda'));
   if (cnpj.length !== 14) return null;
@@ -303,7 +306,7 @@ export async function ingestShpc(pool: Pool, semesterCount = 1): Promise<number>
     };
 
     for (let i = 1; i < lines.length; i += 1) {
-      const row = mapRow(parseCsvLine(lines[i]), headerIndex);
+      const row = mapShpcRow(parseCsvLine(lines[i]), headerIndex);
       if (!row) {
         skipped += 1;
         continue;
