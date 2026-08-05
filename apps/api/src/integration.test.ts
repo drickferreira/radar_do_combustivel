@@ -83,10 +83,11 @@ describe('api integration (postgres)', { skip: !hasDb }, () => {
     await pool.query(
       `
       INSERT INTO posto_scores (
-        posto_id, score, penalty, formula_version, infracoes_2y, infracoes_2a5y, details, disclaimer
+        posto_id, score, penalty, formula_version,
+        infracoes_2y, infracoes_2a5y, amostras_2y, amostras_2a5y
       ) VALUES
-        ($1, 4.0, 2, 'test', 1, 0, '{}'::jsonb, 'test'),
-        ($2, 5.0, 0, 'test', 0, 0, '{}'::jsonb, 'test')
+        ($1, 3.0, 2, 'test', 1, 0, 0, 0),
+        ($2, 5.0, 0, 'test', 0, 0, 0, 0)
       ON CONFLICT (posto_id) DO UPDATE SET score = EXCLUDED.score, penalty = EXCLUDED.penalty
       `,
       [idA, idB],
@@ -129,7 +130,7 @@ describe('api integration (postgres)', { skip: !hasDb }, () => {
     assert.ok(found.some((i) => i.preco?.valorVenda != null));
   });
 
-  it('detail includes score and precos', async () => {
+  it('detail includes score, precos and qualidadeResumo', async () => {
     const res = await app.inject({ method: 'GET', url: `/postos/${idA}` });
     assert.equal(res.statusCode, 200);
     const body = res.json() as {
@@ -137,11 +138,17 @@ describe('api integration (postgres)', { skip: !hasDb }, () => {
       score: number;
       precos: Array<{ produto: string }>;
       produtos: unknown[];
+      qualidadeResumo: {
+        janelaAnos: number;
+        fiscalizacoes: number;
+        amostrasColetadas: number;
+      };
     };
     assert.equal(body.id, idA);
-    assert.equal(body.score, 4);
+    assert.equal(body.score, 3);
     assert.ok(body.precos.some((p) => p.produto === 'GASOLINA'));
     assert.ok(body.produtos.length >= 1);
+    assert.equal(body.qualidadeResumo.janelaAnos, 5);
   });
 
   it('compare returns both with prices', async () => {

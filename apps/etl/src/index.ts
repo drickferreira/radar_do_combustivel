@@ -91,7 +91,7 @@ async function main(): Promise<void> {
         upserted: await ingestFiscalizacao(pool),
       }));
     } else if (job === 'score') {
-      await withRun(pool, 'radar_score', 'anp-like-v1', async () => ({
+      await withRun(pool, 'radar_score', 'anp-vc-open-v1', async () => ({
         upserted: await computeScores(pool),
       }));
     } else if (job === 'qualidade') {
@@ -102,7 +102,7 @@ async function main(): Promise<void> {
       await withRun(pool, 'anp_fiscalizacao', '2019+', async () => ({
         upserted: await ingestFiscalizacao(pool),
       }));
-      await withRun(pool, 'radar_score', 'anp-like-v1', async () => ({
+      await withRun(pool, 'radar_score', 'anp-vc-open-v1', async () => ({
         upserted: await computeScores(pool),
       }));
     } else if (job === 'precos' || job === 'shpc') {

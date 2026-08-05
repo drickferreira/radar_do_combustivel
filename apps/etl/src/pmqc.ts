@@ -75,10 +75,6 @@ async function upsertAmostra(
     dataColeta: string | null;
     grupo: string | null;
     produto: string | null;
-    uf: string | null;
-    municipio: string | null;
-    razao: string | null;
-    bandeira: string | null;
     year: number;
     month: number;
     ensaios: Record<string, Ensaio>;
@@ -94,18 +90,14 @@ async function upsertAmostra(
     `
     INSERT INTO pmqc_amostras (
       amostra_codigo, cnpj, posto_id, data_coleta, grupo_produto, produto,
-      uf, municipio, razao_social, bandeira, source_year, source_month
-    ) VALUES ($1,$2,$3,$4::date,$5,$6,$7,$8,$9,$10,$11,$12)
+      source_year, source_month
+    ) VALUES ($1,$2,$3,$4::date,$5,$6,$7,$8)
     ON CONFLICT (amostra_codigo, source_year, source_month) DO UPDATE SET
       cnpj = EXCLUDED.cnpj,
       posto_id = EXCLUDED.posto_id,
       data_coleta = EXCLUDED.data_coleta,
       grupo_produto = EXCLUDED.grupo_produto,
-      produto = EXCLUDED.produto,
-      uf = EXCLUDED.uf,
-      municipio = EXCLUDED.municipio,
-      razao_social = EXCLUDED.razao_social,
-      bandeira = EXCLUDED.bandeira
+      produto = EXCLUDED.produto
     RETURNING id
     `,
     [
@@ -115,10 +107,6 @@ async function upsertAmostra(
       opts.dataColeta,
       opts.grupo,
       opts.produto,
-      opts.uf,
-      opts.municipio,
-      opts.razao,
-      opts.bandeira,
       opts.year,
       opts.month,
     ],
@@ -156,9 +144,9 @@ export async function ingestPmqc(pool: Pool, months = 6): Promise<number> {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      for (const [uf, ufNode] of Object.entries(root as Record<string, any>)) {
+      for (const [, ufNode] of Object.entries(root as Record<string, any>)) {
         const municipios = ufNode?.municipios ?? {};
-        for (const [municipio, munNode] of Object.entries(municipios as Record<string, any>)) {
+        for (const [, munNode] of Object.entries(municipios as Record<string, any>)) {
           const amostras = munNode?.amostras ?? {};
           for (const [codigo, raw] of Object.entries(amostras as Record<string, Amostra>)) {
             const cnpj = digitsOnly(raw.Posto?.CNPJ);
@@ -169,10 +157,6 @@ export async function ingestPmqc(pool: Pool, months = 6): Promise<number> {
               dataColeta: raw.DataColeta ?? null,
               grupo: raw.GrupoProduto ?? null,
               produto: raw.Produto ?? null,
-              uf: uf.slice(0, 2).toUpperCase(),
-              municipio,
-              razao: raw.Posto?.razaosocial ?? null,
-              bandeira: raw.Posto?.Distribuidora ?? null,
               year,
               month,
               ensaios: raw.Ensaios ?? {},

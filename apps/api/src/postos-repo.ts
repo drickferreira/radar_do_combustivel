@@ -5,6 +5,7 @@ import type {
   PostoDetailDto,
   PostoPrecoDto,
   PostoProdutoDto,
+  PostoQualidadeResumoDto,
   PostoScoreDto,
   PostoSummaryDto,
 } from '@radar/shared';
@@ -257,11 +258,13 @@ export async function getScore(postoId: number): Promise<PostoScoreDto | null> {
     formula_version: string;
     infracoes_2y: number;
     infracoes_2a5y: number;
-    disclaimer: string;
+    amostras_2y: number;
+    amostras_2a5y: number;
     computed_at: Date;
   }>(
     `
-    SELECT score, penalty, formula_version, infracoes_2y, infracoes_2a5y, disclaimer, computed_at
+    SELECT score, penalty, formula_version,
+           infracoes_2y, infracoes_2a5y, amostras_2y, amostras_2a5y, computed_at
     FROM posto_scores WHERE posto_id = $1
     `,
     [postoId],
@@ -274,8 +277,106 @@ export async function getScore(postoId: number): Promise<PostoScoreDto | null> {
     formulaVersion: row.formula_version,
     infracoes2y: Number(row.infracoes_2y),
     infracoes2a5y: Number(row.infracoes_2a5y),
-    disclaimer: row.disclaimer,
+    amostras2y: Number(row.amostras_2y),
+    amostras2a5y: Number(row.amostras_2a5y),
     computedAt: row.computed_at.toISOString(),
+  };
+}
+
+export async function getQualidadeResumo(
+  postoId: number,
+  janelaAnos = 5,
+): Promise<PostoQualidadeResumoDto> {
+  const { rows } = await getPool().query<{
+    fiscalizacoes: string;
+    amostras_coletadas: string;
+    amostras_nao_conformes: string;
+    infracoes_qualidade: string;
+    infracoes_quantidade: string;
+    infracoes_total: string;
+  }>(
+    `
+    WITH f AS (
+      SELECT
+        fisc.numero_documento,
+        fisc.resultado,
+        fisc.is_infracao,
+        pr.nome AS procedimento
+      FROM fiscalizacoes fisc
+      JOIN fisc_procedimentos pr ON pr.id = fisc.procedimento_id
+      WHERE fisc.posto_id = $1
+        AND fisc.data_df >= (CURRENT_DATE - ($2::text || ' years')::interval)
+    ),
+    docs AS (
+      SELECT
+        numero_documento,
+        bool_or(is_infracao) AS tem_infracao,
+        bool_or(
+          is_infracao AND (
+            resultado ILIKE '%amostra%'
+            OR resultado ILIKE '%reprovad%'
+            OR resultado ILIKE '%especifica%'
+            OR resultado ILIKE '%etanol%'
+            OR resultado ILIKE '%biodiesel%'
+            OR resultado ILIKE '%enxofre%'
+            OR resultado ILIKE '%qualidade%'
+            OR resultado ILIKE '%comercializar/armazenar%'
+          )
+        ) AS infracao_qualidade,
+        bool_or(
+          is_infracao AND (
+            resultado ILIKE '%volume%'
+            OR resultado ILIKE '%bomba%'
+            OR resultado ILIKE '%quantidade%'
+            OR resultado ILIKE '%litro%'
+            OR resultado ILIKE '%medida%'
+            OR resultado ILIKE '%aferi%'
+          )
+          AND NOT (
+            resultado ILIKE '%amostra%'
+            OR resultado ILIKE '%reprovad%'
+            OR resultado ILIKE '%especifica%'
+          )
+        ) AS infracao_quantidade
+      FROM f
+      GROUP BY numero_documento
+    )
+    SELECT
+      (SELECT COUNT(DISTINCT numero_documento)::text FROM f) AS fiscalizacoes,
+      (SELECT COUNT(*)::text FROM f
+        WHERE procedimento ILIKE '%termo de coleta%amostra%') AS amostras_coletadas,
+      (SELECT COUNT(DISTINCT numero_documento)::text FROM f
+        WHERE resultado ILIKE '%amostra%reprovad%'
+           OR resultado ILIKE '%amostra prova%reprovad%'
+           OR resultado ~* 'amostra[[:space:]]+prova.*reprovad'
+           OR resultado ILIKE '%fora das especifica%') AS amostras_nao_conformes,
+      (SELECT COUNT(*) FILTER (WHERE infracao_qualidade)::text FROM docs) AS infracoes_qualidade,
+      (SELECT COUNT(*) FILTER (WHERE infracao_quantidade)::text FROM docs) AS infracoes_quantidade,
+      (SELECT COUNT(*) FILTER (WHERE tem_infracao)::text FROM docs) AS infracoes_total
+    `,
+    [postoId, janelaAnos],
+  );
+
+  const pmqc = await getPool().query<{ total: string }>(
+    `
+    SELECT COUNT(*)::text AS total
+    FROM pmqc_amostras
+    WHERE posto_id = $1
+      AND (data_coleta IS NULL OR data_coleta >= (CURRENT_DATE - ($2::text || ' years')::interval))
+    `,
+    [postoId, janelaAnos],
+  );
+
+  const r = rows[0];
+  return {
+    janelaAnos,
+    fiscalizacoes: Number(r?.fiscalizacoes ?? 0),
+    amostrasColetadas: Number(r?.amostras_coletadas ?? 0),
+    amostrasNaoConformes: Number(r?.amostras_nao_conformes ?? 0),
+    infracoesQualidade: Number(r?.infracoes_qualidade ?? 0),
+    infracoesQuantidade: Number(r?.infracoes_quantidade ?? 0),
+    infracoesTotal: Number(r?.infracoes_total ?? 0),
+    pmqcAbertoConformantes: Number(pmqc.rows[0]?.total ?? 0),
   };
 }
 
@@ -314,6 +415,7 @@ export async function getPostoById(id: number): Promise<PostoDetailDto | null> {
     produtos: produtos.rows.map(toProduto),
     scoreDetail: await getScore(id),
     precos: await listLatestPrecos(id),
+    qualidadeResumo: await getQualidadeResumo(id),
   };
 }
 
@@ -443,10 +545,19 @@ export async function listFiscalizacoes(postoId: number, limit = 50): Promise<Fi
     is_infracao: boolean;
   }>(
     `
-    SELECT id, data_df, numero_documento, segmento, procedimento, resultado, is_infracao
-    FROM fiscalizacoes
-    WHERE posto_id = $1
-    ORDER BY data_df DESC NULLS LAST
+    SELECT
+      f.id,
+      f.data_df,
+      f.numero_documento,
+      s.nome AS segmento,
+      pr.nome AS procedimento,
+      f.resultado,
+      f.is_infracao
+    FROM fiscalizacoes f
+    LEFT JOIN fisc_segmentos s ON s.id = f.segmento_id
+    JOIN fisc_procedimentos pr ON pr.id = f.procedimento_id
+    WHERE f.posto_id = $1
+    ORDER BY f.data_df DESC NULLS LAST
     LIMIT $2
     `,
     [postoId, limit],

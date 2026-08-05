@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Radar do Combustível API",
-    "version": "0.5.0",
-    "description": "API de leitura MVP backend — postos, qualidade/score, preços SHPC e comparação (Fase 5)."
+    "version": "0.5.1",
+    "description": "API de leitura MVP backend — postos, qualidade/score, preços SHPC e comparação. Detalhe inclui qualidadeResumo derivado da fiscalização."
   },
   "paths": {
     "/health": {
@@ -100,12 +100,12 @@
     },
     "/postos/{id}": {
       "get": {
-        "summary": "Detalhe do posto (score + precos + scoreDetail)",
+        "summary": "Detalhe do posto (score, precos, qualidadeResumo)",
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
         ],
         "responses": {
-          "200": { "description": "Detalhe com produtos, score e preços" },
+          "200": { "description": "Detalhe com produtos, score, preços e resumo de qualidade" },
           "404": { "description": "Não encontrado" }
         }
       }

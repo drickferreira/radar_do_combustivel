@@ -3,7 +3,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Pool } from 'pg';
 
-const MIGRATIONS = ['001_postos.sql', '002_qualidade.sql', '003_precos.sql'] as const;
+const MIGRATIONS = [
+  '001_postos.sql',
+  '002_qualidade.sql',
+  '003_precos.sql',
+  '004_score_amostras.sql',
+] as const;
 
 export async function migrate(pool: Pool): Promise<void> {
   const dir = path.resolve(

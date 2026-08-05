@@ -16,13 +16,24 @@ ETL_JOB=fiscalizacao docker compose --profile etl run --rm etl
 ETL_JOB=score docker compose --profile etl run --rm etl
 ```
 
-## Score (`anp-like-v1-fiscalizacao`)
+## Score (`anp-vc-open-v1`)
 
-- Peso 2: infrações (auto infração/interdição/apreensão) nos últimos 2 anos
-- Peso 1: idem entre 2 e 5 anos
-- `score = clamp(5 - penalty*0.5, 0, 5)`
-- PMQC aberto **não** penaliza (só amostras conformes)
-- Disclaimer no payload; não substitui ANP com VC
+Alinhado à fórmula publicada do ANP com VC (nota **0–5**), com proxy em dados abertos:
+
+```
+Nota = 5 − (2×Inf₀₋₂ + 1×Inf₂₋₅ + 1×Am₀₋₂ + 0,5×Am₂₋₅)   // clamp [0, 5]
+```
+
+- Conta **documentos distintos** (não cada linha do Excel)
+- Infrações: `is_infracao` + vício qualidade/quantidade no resultado (sem docs já contados como amostra NC)
+- Amostras NC: proxy via fiscalização (“amostra … reprovada” / fora de especificação) — PMQC aberto só traz conformes
+- Copy/disclaimer fica no app
+
+## Modelo de armazenamento
+
+- `fisc_segmentos` / `fisc_procedimentos` — dimensões; fato guarda só IDs
+- `fiscalizacoes` — sem UF/município/bairro/endereço/agente (usa `postos`)
+- `pmqc_amostras` — sem UF/município/razão/bandeira (cadastro em `postos`)
 
 ## API
 
@@ -33,13 +44,13 @@ ETL_JOB=score docker compose --profile etl run --rm etl
 | `GET /postos/:id/fiscalizacoes` | histórico |
 | `GET /postos/:id/pmqc` | amostras/ensaios conformes |
 
-## Aceite (local, 2026-08-03)
+## Aceite (local, 2026-08-04 — schema normalizado + `anp-vc-open-v1`)
 
-- [x] Migration `002_qualidade`
-- [x] PMQC ingerido (`pmqc_amostras` ≈ 4018 amostras / mês 2026-05; fallback local `data/pmqc/` quando gov.br responde 401 no container)
-- [x] Fiscalização ingerida (`fiscalizacoes` ≈ 232024)
-- [x] Scores calculados (`posto_scores` ≈ 45615, fórmula `anp-like-v1-fiscalizacao`)
-- [x] Endpoints `/postos/:id`, `/fiscalizacoes`, `/pmqc` com score + disclaimer
+- [x] Migration `002_qualidade` (dims + sem cadastro redundante) + `004_score_amostras`
+- [x] PMQC ingerido (`pmqc_amostras` ≈ 23095)
+- [x] Fiscalização ingerida (`fiscalizacoes` ≈ 232024; `fisc_segmentos` ≈ 35; `fisc_procedimentos` = 11)
+- [x] Scores calculados (`posto_scores` = 45625, fórmula `anp-vc-open-v1`, escala 0–5)
+- [x] Endpoints `/postos/:id`, `/fiscalizacoes`, `/pmqc` com score
 
 ### Nota PMQC
 

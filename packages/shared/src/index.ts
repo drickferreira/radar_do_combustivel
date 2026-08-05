@@ -139,8 +139,21 @@ export type PostoScoreDto = {
   formulaVersion: string;
   infracoes2y: number;
   infracoes2a5y: number;
-  disclaimer: string;
+  amostras2y: number;
+  amostras2a5y: number;
   computedAt: string;
+};
+
+/** Resumo derivado da fiscalização aberta (aprox. painel ANP; não é o oficial). */
+export type PostoQualidadeResumoDto = {
+  janelaAnos: number;
+  fiscalizacoes: number;
+  amostrasColetadas: number;
+  amostrasNaoConformes: number;
+  infracoesQualidade: number;
+  infracoesQuantidade: number;
+  infracoesTotal: number;
+  pmqcAbertoConformantes: number;
 };
 
 export type FiscalizacaoDto = {
@@ -191,4 +204,5 @@ export type PostoDetailDto = PostoSummaryDto & {
   produtos: PostoProdutoDto[];
   scoreDetail?: PostoScoreDto | null;
   precos?: PostoPrecoDto[];
+  qualidadeResumo?: PostoQualidadeResumoDto;
 };

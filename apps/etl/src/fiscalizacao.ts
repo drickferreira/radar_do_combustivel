@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import type { Pool } from 'pg';
 import XLSX from 'xlsx';
+import { ensureDimId } from './dims.js';
 import { digitsOnly } from './normalize.js';
 
 const FISC_URL =
@@ -66,6 +67,10 @@ export async function ingestFiscalizacao(pool: Pool): Promise<number> {
   const sheet = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: null });
 
+  const segmentoCache = new Map<string, number>();
+  const procedimentoCache = new Map<string, number>();
+  const postoCache = new Map<string, string | null>();
+
   let upserted = 0;
   const chunkSize = 200;
   for (let i = 0; i < rows.length; i += chunkSize) {
@@ -77,38 +82,49 @@ export async function ingestFiscalizacao(pool: Pool): Promise<number> {
         const cnpj = digitsOnly(String(row['CNPJ/CPF'] ?? ''));
         if (cnpj.length !== 14) continue;
 
-        const procedimento = row['Procedimento de Fiscalização']
+        const procedimentoNome = row['Procedimento de Fiscalização']
           ? String(row['Procedimento de Fiscalização'])
           : '';
         const resultado = row['Resultado'] ? String(row['Resultado']) : '';
         const dataDf = excelSerialToIso(row['DATA DO DF']);
         const numero =
           row['Número do Documento'] != null ? String(row['Número do Documento']) : '';
-        const segmento = row['Segmento Fiscalizado'] ? String(row['Segmento Fiscalizado']) : null;
+        const segmentoNome = row['Segmento Fiscalizado']
+          ? String(row['Segmento Fiscalizado'])
+          : null;
 
-        // Foco em revenda; ainda assim guardamos outros segmentos se CNPJ casar com posto
-        const posto = await client.query<{ id: string }>(
-          'SELECT id FROM postos WHERE cnpj = $1',
-          [cnpj],
+        let postoId = postoCache.get(cnpj);
+        if (postoId === undefined) {
+          const posto = await client.query<{ id: string }>(
+            'SELECT id FROM postos WHERE cnpj = $1',
+            [cnpj],
+          );
+          postoId = posto.rows[0]?.id ?? null;
+          postoCache.set(cnpj, postoId);
+        }
+
+        const procedimentoId = await ensureDimId(
+          client,
+          'fisc_procedimentos',
+          procedimentoNome,
+          procedimentoCache,
         );
-        const postoId = posto.rows[0]?.id ?? null;
+        const segmentoId =
+          segmentoNome == null || segmentoNome === ''
+            ? null
+            : await ensureDimId(client, 'fisc_segmentos', segmentoNome, segmentoCache);
 
         await client.query(
           `
           INSERT INTO fiscalizacoes (
-            cnpj, posto_id, data_df, numero_documento, segmento, procedimento,
-            resultado, uf, municipio, bairro, endereco, agente_economico, is_infracao
+            cnpj, posto_id, data_df, numero_documento, segmento_id, procedimento_id,
+            resultado, is_infracao
           ) VALUES (
-            $1,$2,$3::date,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13
+            $1,$2,$3::date,$4,$5,$6,$7,$8
           )
-          ON CONFLICT (cnpj, numero_documento, procedimento, resultado, data_df) DO UPDATE SET
+          ON CONFLICT (cnpj, numero_documento, procedimento_id, resultado, data_df) DO UPDATE SET
             posto_id = EXCLUDED.posto_id,
-            segmento = EXCLUDED.segmento,
-            uf = EXCLUDED.uf,
-            municipio = EXCLUDED.municipio,
-            bairro = EXCLUDED.bairro,
-            endereco = EXCLUDED.endereco,
-            agente_economico = EXCLUDED.agente_economico,
+            segmento_id = EXCLUDED.segmento_id,
             is_infracao = EXCLUDED.is_infracao
           `,
           [
@@ -116,15 +132,10 @@ export async function ingestFiscalizacao(pool: Pool): Promise<number> {
             postoId,
             dataDf ?? '1970-01-01',
             numero,
-            segmento,
-            procedimento,
+            segmentoId,
+            procedimentoId,
             resultado,
-            row['UF'] ? String(row['UF']).slice(0, 2).toUpperCase() : null,
-            row['Município'] ? String(row['Município']) : null,
-            row['Bairro'] ? String(row['Bairro']) : null,
-            row['ENDEREÇO'] ? String(row['ENDEREÇO']) : null,
-            row['Agente Econômico'] ? String(row['Agente Econômico']) : null,
-            isInfracao(procedimento || null),
+            isInfracao(procedimentoNome || null),
           ],
         );
         upserted += 1;

@@ -27,5 +27,5 @@ Greenfield para o app Radar do Combustível. Precisamos de app Android/iOS, API 
 - Familiaridade JS/TS no app e na API
 - Free tiers cobrem MVP de baixo tráfego; budget alert no GCP obrigatório
 - Supabase Free pode pausar por inatividade → keep-alive via Actions (Fase 0/6)
-- Score 0–5 oficial do ANP com VC não tem API pública → score derivado + disclaimer (Fase 3)
+- Score 0–5 oficial do ANP com VC não tem API pública → fórmula publicada reproduzida com open data (`anp-vc-open-v1`); copy no app (Fase 3)
 - Data API do Supabase desabilitada no projeto; acesso ao DB só via connection string na API/ETL
