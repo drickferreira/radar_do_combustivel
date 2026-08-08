@@ -50,7 +50,14 @@ npm run build -w @radar/shared
 PORT=3000 npm run api:dev
 ```
 
-App Expo fica para fases seguintes, apontando para a API local.
+App Expo (Fase 6 — mapa/lista/detalhe). MapLibre exige development build (não Expo Go):
+
+```bash
+npm run docker:up
+cp apps/mobile/.env.example apps/mobile/.env   # device físico: IP da LAN
+npm run mobile:start
+# apps/mobile: npx expo run:android   # ou run:ios
+```
 
 ETL cadastro ANP (Fase 1):
 
@@ -69,7 +76,7 @@ curl 'http://localhost:3000/openapi.json'
 
 ETL preços SHPC: `npm run etl:precos` · `npm run etl:precos:df`
 
-Guia: [docs/dev-local.md](docs/dev-local.md) · [Fase 1](docs/fases/01-cadastro.md) · [Fase 2](docs/fases/02-api-postos.md) · [Fase 3](docs/fases/03-qualidade-score.md) · [Fase 4](docs/fases/04-precos-compare.md) · [Fase 5](docs/fases/05-hardening.md)
+Guia: [docs/dev-local.md](docs/dev-local.md) · [Fase 1](docs/fases/01-cadastro.md) · [Fase 2](docs/fases/02-api-postos.md) · [Fase 3](docs/fases/03-qualidade-score.md) · [Fase 4](docs/fases/04-precos-compare.md) · [Fase 5](docs/fases/05-hardening.md) · [Fase 6](docs/fases/06-app-expo.md)
 
 Aceite HTTP do MVP backend: `npm run smoke:api`
 
@@ -78,6 +85,7 @@ Aceite HTTP do MVP backend: `npm run smoke:api`
 - [Ambiente local Docker](docs/dev-local.md)
 - [ADR 0001 — Stack](docs/adr/0001-stack.md)
 - [Fase 0 — Fundação](docs/fases/00-fundacao.md)
+- [Fase 6 — App mapa/lista/detalhe](docs/fases/06-app-expo.md)
 
 ## Disclaimer
 

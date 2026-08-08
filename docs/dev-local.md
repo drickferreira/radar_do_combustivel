@@ -76,3 +76,17 @@ curl 'http://localhost:3000/openapi.json'
 ```
 
 Aponte a base URL da API para a máquina local (ex.: `http://10.0.2.2:3000` no emulador Android, ou o IP da LAN no device). Cloud Run não é necessário nesta fase.
+
+## App Expo (Fase 6)
+
+MapLibre Native **não** funciona no Expo Go — use development build:
+
+```bash
+npm run docker:up
+cp apps/mobile/.env.example apps/mobile/.env
+npm run mobile:start
+# em apps/mobile:
+npx expo run:android   # ou: npx expo run:ios
+```
+
+Detalhes e aceite: [docs/fases/06-app-expo.md](fases/06-app-expo.md).
