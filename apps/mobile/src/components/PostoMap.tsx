@@ -10,7 +10,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MAP_STYLE_URL } from '../config';
+import { useFavorites } from '../favorites';
 import { formatScore, scoreColor } from '../format';
+import { useCompareSelection } from '../hooks/useCompareSelection';
+import { openDirections } from '../navigation';
 import { colors, spacing } from '../theme';
 
 type Props = {
@@ -69,6 +72,8 @@ export function PostoMap({
   onSelectPosto,
   onViewportChange,
 }: Props) {
+  const compare = useCompareSelection();
+  const favorites = useFavorites();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const data = useMemo(() => toFeatureCollection(postos), [postos]);
 
@@ -93,6 +98,11 @@ export function PostoMap({
       </View>
     );
   }
+
+  const inCompare = selected ? compare.has(selected.id) : false;
+  const isFavorite = selected ? favorites.has(selected.id) : false;
+  const canNavigate =
+    selected?.latitude != null && selected?.longitude != null;
 
   return (
     <View style={styles.container}>
@@ -203,14 +213,52 @@ export function PostoMap({
               {formatAddress(selected)}
             </Text>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Abrir detalhes do posto"
-              onPress={() => onSelectPosto(selected.id)}
-              style={styles.detailsBtn}
-            >
-              <Text style={styles.detailsText}>Detalhes</Text>
-            </Pressable>
+            <View style={styles.actionRow}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void favorites.toggle(selected.id)}
+                style={styles.secondaryBtn}
+              >
+                <Text style={styles.secondaryBtnText}>
+                  {isFavorite ? '★ Favorito' : '☆ Favoritar'}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => compare.toggle(selected.id)}
+                style={styles.secondaryBtn}
+              >
+                <Text style={styles.secondaryBtnText}>
+                  {inCompare ? 'Remover' : 'Comparar'}
+                </Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.actionRow}>
+              {canNavigate ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() =>
+                    void openDirections(
+                      selected.latitude!,
+                      selected.longitude!,
+                      selected.razaoSocial,
+                    )
+                  }
+                  style={styles.secondaryBtn}
+                >
+                  <Text style={styles.secondaryBtnText}>Como chegar</Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Abrir detalhes do posto"
+                onPress={() => onSelectPosto(selected.id)}
+                style={styles.detailsBtn}
+              >
+                <Text style={styles.detailsText}>Detalhes</Text>
+              </Pressable>
+            </View>
           </View>
           <View style={styles.balloonTip} />
         </View>
@@ -360,17 +408,37 @@ const styles = StyleSheet.create({
     color: colors.textMutedOnLight,
     fontSize: 13,
     lineHeight: 18,
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 6,
+  },
+  secondaryBtn: {
+    flex: 1,
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.borderOnLight,
+  },
+  secondaryBtnText: {
+    color: colors.textOnLight,
+    fontWeight: '600',
+    fontSize: 13,
   },
   detailsBtn: {
+    flex: 1,
     backgroundColor: colors.accentDim,
     borderRadius: 10,
-    paddingVertical: 12,
+    paddingVertical: 10,
     alignItems: 'center',
   },
   detailsText: {
     color: colors.text,
     fontWeight: '700',
-    fontSize: 15,
+    fontSize: 13,
   },
 });

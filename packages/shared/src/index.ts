@@ -193,6 +193,25 @@ export type PostoCompareItemDto = PostoSummaryDto & {
   preco: PostoPrecoDto | null;
 };
 
+/** Produtos SHPC usados em nearby/compare. */
+export const SHPC_PRODUTOS = [
+  'GASOLINA',
+  'GASOLINA ADITIVADA',
+  'ETANOL',
+  'DIESEL',
+  'DIESEL S10',
+  'GNV',
+] as const;
+
+export type ShpcProduto = (typeof SHPC_PRODUTOS)[number];
+
+export type PostoCompareResponseDto = {
+  produto: string;
+  count: number;
+  disclaimer: string;
+  items: PostoCompareItemDto[];
+};
+
 export type PostoDetailDto = PostoSummaryDto & {
   autorizacao: string | null;
   complemento: string | null;

@@ -12,6 +12,7 @@ import {
 
 import { ApiError } from '../../../src/api/client';
 import { fetchPosto } from '../../../src/api/postos';
+import { useFavorites } from '../../../src/favorites';
 import {
   formatCnpj,
   formatDate,
@@ -19,10 +20,14 @@ import {
   formatScore,
   scoreColor,
 } from '../../../src/format';
+import { useCompareSelection } from '../../../src/hooks/useCompareSelection';
+import { openDirections } from '../../../src/navigation';
 import { colors, spacing } from '../../../src/theme';
 
 export default function PostoDetailScreen() {
   const router = useRouter();
+  const compare = useCompareSelection();
+  const favorites = useFavorites();
   const { id: idParam } = useLocalSearchParams<{ id: string }>();
   const id = Number(idParam);
 
@@ -82,6 +87,9 @@ export default function PostoDetailScreen() {
   const score = posto.scoreDetail?.score ?? posto.score;
   const qualidade = posto.qualidadeResumo;
   const infracoes = qualidade?.infracoesTotal ?? posto.scoreDetail?.infracoes2y ?? 0;
+  const inCompare = compare.has(posto.id);
+  const isFavorite = favorites.has(posto.id);
+  const canNavigate = posto.latitude != null && posto.longitude != null;
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -89,6 +97,42 @@ export default function PostoDetailScreen() {
       <Text style={styles.meta}>
         {[posto.bandeira, posto.municipio, posto.uf].filter(Boolean).join(' · ')}
       </Text>
+
+      <View style={styles.actionsTop}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void favorites.toggle(posto.id)}
+          style={styles.actionChip}
+        >
+          <Text style={styles.actionChipText}>
+            {isFavorite ? '★ Favorito' : '☆ Favoritar'}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => compare.toggle(posto.id)}
+          style={styles.actionChip}
+        >
+          <Text style={styles.actionChipText}>
+            {inCompare ? 'Na comparação' : 'Comparar'}
+          </Text>
+        </Pressable>
+        {canNavigate ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              void openDirections(
+                posto.latitude!,
+                posto.longitude!,
+                posto.razaoSocial,
+              )
+            }
+            style={styles.actionChipPrimary}
+          >
+            <Text style={styles.actionChipPrimaryText}>Como chegar</Text>
+          </Pressable>
+        ) : null}
+      </View>
 
       <View style={styles.scoreRow}>
         <View style={[styles.scoreBox, { borderColor: scoreColor(score) }]}>
@@ -267,6 +311,35 @@ const styles = StyleSheet.create({
     color: colors.textMutedOnLight,
     fontSize: 14,
     marginTop: -8,
+  },
+  actionsTop: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  actionChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.borderOnLight,
+  },
+  actionChipText: {
+    color: colors.textOnLight,
+    fontWeight: '600',
+    fontSize: 13,
+  },
+  actionChipPrimary: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: colors.accentDim,
+  },
+  actionChipPrimaryText: {
+    color: colors.text,
+    fontWeight: '700',
+    fontSize: 13,
   },
   scoreRow: {
     flexDirection: 'row',

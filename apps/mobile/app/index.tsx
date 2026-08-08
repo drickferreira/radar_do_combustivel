@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostoListItem } from '../src/components/PostoListItem';
 import { PostoMap } from '../src/components/PostoMap';
 import { getApiBaseUrl } from '../src/config';
+import { COMPARE_MAX, useCompareSelection } from '../src/hooks/useCompareSelection';
 import { useNearbyPostos } from '../src/hooks/useNearbyPostos';
 import { useUserLocation } from '../src/hooks/useUserLocation';
 import { colors, spacing } from '../src/theme';
@@ -21,6 +22,7 @@ type Mode = 'mapa' | 'lista';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const compare = useCompareSelection();
   const [mode, setMode] = useState<Mode>('mapa');
   const location = useUserLocation();
   const [searchCoords, setSearchCoords] = useState<{
@@ -39,6 +41,9 @@ export default function HomeScreen() {
     if (location.loading) return 'Obtendo localização…';
     if (nearby.loading) return 'Carregando postos…';
     if (nearby.error) return nearby.error;
+    if (nearby.items.length === 0) {
+      return 'Nenhum posto neste raio — mova o mapa ou amplie a busca.';
+    }
     const base = `${nearby.items.length} posto(s) · ${getApiBaseUrl()}`;
     if (location.usingFallback) return `${base} · fallback Duque de Caxias`;
     return base;
@@ -89,6 +94,14 @@ export default function HomeScreen() {
         </View>
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Favoritos"
+          onPress={() => router.push('/favorites')}
+          style={styles.searchBtn}
+        >
+          <Text style={styles.searchBtnText}>★</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
           accessibilityLabel="Buscar postos"
           onPress={() => router.push('/search')}
           style={styles.searchBtn}
@@ -131,6 +144,13 @@ export default function HomeScreen() {
                 <ActivityIndicator color={colors.text} />
               </View>
             ) : null}
+            {!nearby.loading && nearby.items.length === 0 && !nearby.error ? (
+              <View style={styles.mapEmpty}>
+                <Text style={styles.mapEmptyText}>
+                  Nenhum posto neste raio. Arraste o mapa para outra região.
+                </Text>
+              </View>
+            ) : null}
           </View>
         ) : nearby.loading && nearby.items.length === 0 ? (
           <View style={styles.center}>
@@ -148,7 +168,7 @@ export default function HomeScreen() {
                 <Text style={styles.empty}>
                   {nearby.error
                     ? 'Não foi possível carregar postos.'
-                    : 'Nenhum posto neste raio.'}
+                    : 'Nenhum posto neste raio. Volte ao mapa e explore outra área.'}
                 </Text>
               </View>
             }
@@ -158,6 +178,27 @@ export default function HomeScreen() {
           />
         )}
       </View>
+
+      {compare.count > 0 ? (
+        <View style={styles.compareBar}>
+          <Text style={styles.compareBarText}>
+            Comparar ({compare.count}/{COMPARE_MAX})
+          </Text>
+          <View style={styles.compareBarActions}>
+            <Pressable onPress={() => compare.clear()} style={styles.compareClear}>
+              <Text style={styles.compareClearText}>Limpar</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/compare')}
+              style={styles.compareGo}
+            >
+              <Text style={styles.compareGoText}>
+                {compare.count >= 2 ? 'Abrir' : 'Ver'}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -200,7 +241,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   searchBtn: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 10,
     backgroundColor: colors.bgElevated,
@@ -245,6 +286,20 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 20,
   },
+  mapEmpty: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 24,
+    backgroundColor: 'rgba(11, 31, 23, 0.88)',
+    borderRadius: 12,
+    padding: 12,
+  },
+  mapEmptyText: {
+    color: colors.text,
+    textAlign: 'center',
+    fontSize: 13,
+  },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -258,5 +313,42 @@ const styles = StyleSheet.create({
   },
   emptyList: {
     flexGrow: 1,
+  },
+  compareBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 12,
+    backgroundColor: colors.bg,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  compareBarText: {
+    color: colors.text,
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  compareBarActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  compareClear: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  compareClearText: {
+    color: colors.textMuted,
+    fontWeight: '600',
+  },
+  compareGo: {
+    backgroundColor: colors.accentDim,
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  compareGoText: {
+    color: colors.text,
+    fontWeight: '700',
   },
 });

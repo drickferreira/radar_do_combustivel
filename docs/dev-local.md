@@ -89,4 +89,4 @@ npm run mobile:start
 npx expo run:android   # ou: npx expo run:ios
 ```
 
-Detalhes e aceite: [docs/fases/06-app-expo.md](fases/06-app-expo.md).
+Detalhes e aceite: [docs/fases/06-app-expo.md](fases/06-app-expo.md) · [Fase 7](fases/07-app-mvp.md).

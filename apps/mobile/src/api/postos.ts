@@ -1,10 +1,11 @@
 import type {
   FiscalizacaoDto,
+  PostoCompareResponseDto,
   PostoDetailDto,
   PostoSummaryDto,
 } from '@radar/shared';
 
-import { apiGet } from './client';
+import { apiGet, apiPost } from './client';
 
 export type NearbyQuery = {
   lat: number;
@@ -72,4 +73,20 @@ export function fetchFiscalizacoes(
   id: number,
 ): Promise<FiscalizacoesResponse> {
   return apiGet<FiscalizacoesResponse>(`/postos/${id}/fiscalizacoes`);
+}
+
+export type CompareQuery = {
+  ids: number[];
+  produto?: string;
+  lat?: number;
+  lng?: number;
+};
+
+export function fetchCompare(query: CompareQuery): Promise<PostoCompareResponseDto> {
+  return apiPost<PostoCompareResponseDto>('/postos/compare', {
+    ids: query.ids,
+    produto: query.produto ?? 'GASOLINA',
+    lat: query.lat,
+    lng: query.lng,
+  });
 }

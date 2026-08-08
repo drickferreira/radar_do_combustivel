@@ -7,6 +7,7 @@ import {
   formatScore,
   scoreColor,
 } from '../format';
+import { useCompareSelection } from '../hooks/useCompareSelection';
 import { colors, spacing } from '../theme';
 
 type Props = {
@@ -15,50 +16,73 @@ type Props = {
 };
 
 export function PostoListItem({ posto, onPress }: Props) {
+  const compare = useCompareSelection();
   const score = posto.score;
+  const inCompare = compare.has(posto.id);
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Posto ${posto.razaoSocial}`}
-      onPress={() => onPress(posto.id)}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-    >
-      <View style={styles.main}>
-        <Text style={styles.title} numberOfLines={2}>
-          {posto.razaoSocial}
-        </Text>
-        <Text style={styles.meta} numberOfLines={1}>
-          {[posto.bandeira, posto.bairro, posto.municipio, posto.uf]
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
-        {posto.preco ? (
-          <Text style={styles.price}>
-            {formatPrice(posto.preco.valorVenda)} · {posto.preco.produto}
+    <View style={styles.wrap}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Posto ${posto.razaoSocial}`}
+        onPress={() => onPress(posto.id)}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      >
+        <View style={styles.main}>
+          <Text style={styles.title} numberOfLines={2}>
+            {posto.razaoSocial}
           </Text>
-        ) : null}
-      </View>
-      <View style={styles.side}>
-        <Text style={styles.distance}>{formatDistance(posto.distanciaMetros)}</Text>
-        <View style={[styles.scorePill, { borderColor: scoreColor(score) }]}>
-          <Text style={[styles.scoreText, { color: scoreColor(score) }]}>
-            {formatScore(score)}
+          <Text style={styles.meta} numberOfLines={1}>
+            {[posto.bandeira, posto.bairro, posto.municipio, posto.uf]
+              .filter(Boolean)
+              .join(' · ')}
           </Text>
+          {posto.preco ? (
+            <Text style={styles.price}>
+              {formatPrice(posto.preco.valorVenda)} · {posto.preco.produto}
+            </Text>
+          ) : null}
         </View>
-      </View>
-    </Pressable>
+        <View style={styles.side}>
+          <Text style={styles.distance}>
+            {formatDistance(posto.distanciaMetros)}
+          </Text>
+          <View style={[styles.scorePill, { borderColor: scoreColor(score) }]}>
+            <Text style={[styles.scoreText, { color: scoreColor(score) }]}>
+              {formatScore(score)}
+            </Text>
+          </View>
+        </View>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => compare.toggle(posto.id)}
+        style={[styles.compareBtn, inCompare && styles.compareBtnActive]}
+      >
+        <Text
+          style={[
+            styles.compareBtnText,
+            inCompare && styles.compareBtnTextActive,
+          ]}
+        >
+          {inCompare ? 'Na comparação' : 'Comparar'}
+        </Text>
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
+  wrap: {
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.borderOnLight,
     backgroundColor: colors.surface,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    paddingTop: spacing.md,
+    paddingHorizontal: spacing.lg,
   },
   pressed: {
     backgroundColor: colors.surfaceMuted,
@@ -102,5 +126,29 @@ const styles = StyleSheet.create({
   scoreText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  compareBtn: {
+    alignSelf: 'flex-start',
+    marginLeft: spacing.lg,
+    marginBottom: spacing.sm,
+    marginTop: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.borderOnLight,
+  },
+  compareBtnActive: {
+    backgroundColor: colors.bgMuted,
+    borderColor: colors.accentDim,
+  },
+  compareBtnText: {
+    color: colors.textOnLight,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  compareBtnTextActive: {
+    color: colors.accentDim,
   },
 });

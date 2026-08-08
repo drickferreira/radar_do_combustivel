@@ -76,7 +76,7 @@ curl 'http://localhost:3000/openapi.json'
 
 ETL preços SHPC: `npm run etl:precos` · `npm run etl:precos:df`
 
-Guia: [docs/dev-local.md](docs/dev-local.md) · [Fase 1](docs/fases/01-cadastro.md) · [Fase 2](docs/fases/02-api-postos.md) · [Fase 3](docs/fases/03-qualidade-score.md) · [Fase 4](docs/fases/04-precos-compare.md) · [Fase 5](docs/fases/05-hardening.md) · [Fase 6](docs/fases/06-app-expo.md)
+Guia: [docs/dev-local.md](docs/dev-local.md) · [Fase 1](docs/fases/01-cadastro.md) · [Fase 2](docs/fases/02-api-postos.md) · [Fase 3](docs/fases/03-qualidade-score.md) · [Fase 4](docs/fases/04-precos-compare.md) · [Fase 5](docs/fases/05-hardening.md) · [Fase 6](docs/fases/06-app-expo.md) · [Fase 7](docs/fases/07-app-mvp.md)
 
 Aceite HTTP do MVP backend: `npm run smoke:api`
 
@@ -86,6 +86,7 @@ Aceite HTTP do MVP backend: `npm run smoke:api`
 - [ADR 0001 — Stack](docs/adr/0001-stack.md)
 - [Fase 0 — Fundação](docs/fases/00-fundacao.md)
 - [Fase 6 — App mapa/lista/detalhe](docs/fases/06-app-expo.md)
+- [Fase 7 — Comparar, rota e favoritos](docs/fases/07-app-mvp.md)
 
 ## Disclaimer
 

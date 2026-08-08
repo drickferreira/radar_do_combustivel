@@ -6,6 +6,7 @@
   "dependencies": {
     "@maplibre/maplibre-react-native": "^11.3.6",
     "@radar/shared": "^0.0.0",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~57.0.9",
     "expo-constants": "~57.0.9",
     "expo-dev-client": "~57.0.10",
