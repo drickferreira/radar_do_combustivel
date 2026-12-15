@@ -1,3 +1,5 @@
+> **English summary:** Radar do Combustível is a free app to find fuel stations in Brazil by price, quality and proximity, built on official ANP (Brazilian fuel agency) data. TypeScript monorepo: React Native + Expo mobile app, Node.js/Fastify API designed for GCP Cloud Run, ANP data-ingestion ETL, Supabase PostgreSQL + PostGIS, Docker, automated tests and GitHub Actions CI.
+
 # Radar do Combustível
 
 App gratuito (Android/iOS) para localizar postos, consultar classificação e dados oficiais da ANP, preços, qualidade e fiscalizações.
