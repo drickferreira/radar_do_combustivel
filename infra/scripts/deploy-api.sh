@@ -1,39 +1,135 @@
 #!/usr/bin/env bash
-# Deploy hello API to Cloud Run (free-tier friendly region).
+# Deploy da API do Radar do Combustível no Cloud Run (Fase 8, custo zero).
+#
+# Pré-requisitos (uma vez, feitos por Adriano — nenhum segredo passa pelo chat):
+#   1. Projeto no Google Cloud com billing ativado e alerta de orçamento.
+#   2. Secret no Secret Manager com a connection string do Supabase em
+#      modo transaction pooler (porta 6543), por exemplo:
+#        printf '%s' 'postgresql://postgres.<ref>:<senha>@aws-0-sa-east-1.pooler.supabase.com:6543/postgres?sslmode=require' \
+#          | gcloud secrets create radar-database-url --data-file=- --project=<projeto>
+#      Para trocar o valor depois:
+#        printf '%s' '<nova-string>' \
+#          | gcloud secrets versions add radar-database-url --data-file=- --project=<projeto>
+#
+# Uso:
+#   GCP_PROJECT_ID=meu-projeto bash infra/scripts/deploy-api.sh
+#   DRY_RUN=1 bash infra/scripts/deploy-api.sh   # só mostra os comandos
+#
+# Variáveis opcionais: GCP_REGION (southamerica-east1), CLOUD_RUN_SERVICE (radar-api),
+# ARTIFACT_REPO (radar), DATABASE_SECRET (radar-database-url),
+# MAX_INSTANCES (1), MEMORY (256Mi), CPU (1), CONCURRENCY (40).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PROJECT_ID="${GCP_PROJECT_ID:-radar-do-combustivel}"
-REGION="${GCP_REGION:-us-central1}"
+REGION="${GCP_REGION:-southamerica-east1}"
 SERVICE="${CLOUD_RUN_SERVICE:-radar-api}"
 REPO="${ARTIFACT_REPO:-radar}"
-IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/${SERVICE}:fase0"
+SECRET="${DATABASE_SECRET:-radar-database-url}"
+MAX_INSTANCES="${MAX_INSTANCES:-1}"
+MEMORY="${MEMORY:-256Mi}"
+CPU="${CPU:-1}"
+CONCURRENCY="${CONCURRENCY:-40}"
+DRY_RUN="${DRY_RUN:-0}"
 
 cd "$ROOT"
 
-gcloud config set project "$PROJECT_ID"
-gcloud artifacts repositories describe "$REPO" --location="$REGION" >/dev/null 2>&1 \
-  || gcloud artifacts repositories create "$REPO" \
-       --repository-format=docker \
-       --location="$REGION" \
-       --description="Radar do Combustível images"
+TAG="$(git rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M%S)"
+IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/${SERVICE}:${TAG}"
 
-gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+run() {
+  if [ "$DRY_RUN" = "1" ]; then
+    printf '+'
+    printf ' %q' "$@"
+    printf '\n'
+  else
+    "$@"
+  fi
+}
 
-docker build -f apps/api/Dockerfile -t "$IMAGE" .
-docker push "$IMAGE"
+if [ "$DRY_RUN" != "1" ]; then
+  command -v gcloud >/dev/null || { echo "gcloud não encontrado no PATH." >&2; exit 1; }
+  command -v docker >/dev/null || { echo "docker não encontrado no PATH." >&2; exit 1; }
 
-gcloud run deploy "$SERVICE" \
+  if ! gcloud secrets describe "$SECRET" --project="$PROJECT_ID" >/dev/null 2>&1; then
+    cat >&2 <<EOF
+Secret "$SECRET" não existe no projeto "$PROJECT_ID".
+
+Crie com a connection string do Supabase (transaction pooler, porta 6543),
+colando o valor direto no seu terminal — nunca no chat nem no repositório:
+
+  printf '%s' 'postgresql://postgres.<ref>:<senha>@<pooler-host>:6543/postgres?sslmode=require' \\
+    | gcloud secrets create $SECRET --data-file=- --project=$PROJECT_ID
+EOF
+    exit 1
+  fi
+fi
+
+run gcloud config set project "$PROJECT_ID"
+run gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
+  secretmanager.googleapis.com --project="$PROJECT_ID"
+
+if [ "$DRY_RUN" = "1" ]; then
+  run gcloud artifacts repositories create "$REPO" \
+    --repository-format=docker --location="$REGION" \
+    --description="Radar do Combustível images" --project="$PROJECT_ID"
+else
+  gcloud artifacts repositories describe "$REPO" --location="$REGION" \
+      --project="$PROJECT_ID" >/dev/null 2>&1 \
+    || gcloud artifacts repositories create "$REPO" \
+         --repository-format=docker \
+         --location="$REGION" \
+         --description="Radar do Combustível images" \
+         --project="$PROJECT_ID"
+fi
+
+# A conta de serviço padrão do Cloud Run precisa ler o secret.
+if [ "$DRY_RUN" = "1" ]; then
+  run gcloud secrets add-iam-policy-binding "$SECRET" \
+    --member="serviceAccount:<numero-do-projeto>-compute@developer.gserviceaccount.com" \
+    --role="roles/secretmanager.secretAccessor" --project="$PROJECT_ID"
+else
+  PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+  gcloud secrets add-iam-policy-binding "$SECRET" \
+    --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+    --role="roles/secretmanager.secretAccessor" \
+    --project="$PROJECT_ID" >/dev/null
+fi
+
+run gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+run docker build -f apps/api/Dockerfile -t "$IMAGE" .
+run docker push "$IMAGE"
+
+# Custo zero: escala a zero, teto baixo de instâncias e pool pequeno no
+# Supabase. CORS desligado porque o cliente é o app nativo (sem navegador);
+# se surgir uma versão web, definir CORS_ORIGIN com a origem dela.
+run gcloud run deploy "$SERVICE" \
   --image="$IMAGE" \
   --region="$REGION" \
   --platform=managed \
   --allow-unauthenticated \
   --port=8080 \
-  --memory=256Mi \
-  --cpu=1 \
+  --memory="$MEMORY" \
+  --cpu="$CPU" \
+  --concurrency="$CONCURRENCY" \
+  --timeout=30s \
   --min-instances=0 \
-  --max-instances=2 \
+  --max-instances="$MAX_INSTANCES" \
+  --set-secrets="DATABASE_URL=${SECRET}:latest" \
+  --set-env-vars="NODE_ENV=production,DB_POOL_MAX=5,CORS_ORIGIN=false,RATE_LIMIT_MAX=120" \
   --project="$PROJECT_ID"
 
-echo "Deployed. Health:"
-gcloud run services describe "$SERVICE" --region="$REGION" --format='value(status.url)'
+if [ "$DRY_RUN" = "1" ]; then
+  echo "DRY_RUN: nada foi executado. Imagem seria $IMAGE"
+  exit 0
+fi
+
+URL="$(gcloud run services describe "$SERVICE" --region="$REGION" \
+  --project="$PROJECT_ID" --format='value(status.url)')"
+echo "Deploy concluído: $URL"
+echo "Health check:"
+curl -fsS --max-time 30 "$URL/health" || {
+  echo "Health check falhou — veja os logs: gcloud run services logs read $SERVICE --region=$REGION" >&2
+  exit 1
+}
+echo
