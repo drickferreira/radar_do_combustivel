@@ -5,7 +5,7 @@
 #   1. Projeto no Google Cloud com billing ativado e alerta de orçamento.
 #   2. Secret no Secret Manager com a connection string do Supabase em
 #      modo transaction pooler (porta 6543), por exemplo:
-#        printf '%s' 'postgresql://postgres.<ref>:<senha>@aws-0-sa-east-1.pooler.supabase.com:6543/postgres?sslmode=require' \
+#        printf '%s' 'postgresql://postgres.<ref>:<senha>@aws-0-sa-east-1.pooler.supabase.com:6543/postgres?uselibpqcompat=true&sslmode=require' \
 #          | gcloud secrets create radar-database-url --data-file=- --project=<projeto>
 #      Para trocar o valor depois:
 #        printf '%s' '<nova-string>' \
@@ -58,7 +58,7 @@ Secret "$SECRET" não existe no projeto "$PROJECT_ID".
 Crie com a connection string do Supabase (transaction pooler, porta 6543),
 colando o valor direto no seu terminal — nunca no chat nem no repositório:
 
-  printf '%s' 'postgresql://postgres.<ref>:<senha>@<pooler-host>:6543/postgres?sslmode=require' \\
+  printf '%s' 'postgresql://postgres.<ref>:<senha>@<pooler-host>:6543/postgres?uselibpqcompat=true&sslmode=require' \\
     | gcloud secrets create $SECRET --data-file=- --project=$PROJECT_ID
 EOF
     exit 1
