@@ -1,0 +1,99 @@
+name: ETL ANP
+
+# Ingestão agendada dos dados públicos da ANP para o Supabase (Fase 8).
+# Requer o secret DATABASE_URL no repositório. Sem ele, o workflow avisa
+# e encerra sem erro, para não gerar falhas antes da configuração.
+# Horários em UTC: 12:00 UTC = 09:00 em America/Sao_Paulo.
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job do ETL
+        required: true
+        default: precos
+        type: choice
+        options:
+          - precos
+          - cadastro
+          - qualidade
+          - migrate
+      uf:
+        description: UF para cadastro/preços (ALL = Brasil)
+        required: false
+        default: ALL
+        type: string
+  schedule:
+    # Preços (SHPC): semanal, terça-feira
+    - cron: '0 12 * * 2'
+    # Cadastro de revendedores: mensal, dia 2
+    - cron: '0 12 2 * *'
+    # Qualidade (PMQC + fiscalização + score): mensal, dia 3
+    - cron: '0 12 3 * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: etl-anp
+  cancel-in-progress: false
+
+jobs:
+  etl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ETL_DELAY_MS: '500'
+      PMQC_MONTHS: '6'
+      SHPC_SEMESTERS: '1'
+    steps:
+      - name: Verificar secret DATABASE_URL
+        id: check
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::warning::Secret DATABASE_URL não configurado; ETL ignorado."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Resolver job
+        if: steps.check.outputs.configured == 'true'
+        env:
+          INPUT_JOB: ${{ inputs.job }}
+          INPUT_UF: ${{ inputs.uf }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          case "$SCHEDULE" in
+            '0 12 * * 2') JOB=precos ;;
+            '0 12 2 * *') JOB=cadastro ;;
+            '0 12 3 * *') JOB=qualidade ;;
+            *) JOB="${INPUT_JOB:-precos}" ;;
+          esac
+          UF="${INPUT_UF:-ALL}"
+          echo "ETL_JOB=$JOB" >> "$GITHUB_ENV"
+          echo "ETL_UF=$UF" >> "$GITHUB_ENV"
+          echo "SHPC_UF=$UF" >> "$GITHUB_ENV"
+          echo "Job resolvido: $JOB (UF=$UF)"
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Instalar dependências
+        if: steps.check.outputs.configured == 'true'
+        run: npm ci
+
+      - name: Build shared
+        if: steps.check.outputs.configured == 'true'
+        run: npm run build -w @radar/shared
+
+      - name: Rodar ETL
+        if: steps.check.outputs.configured == 'true'
+        run: npm run start -w @radar/etl
