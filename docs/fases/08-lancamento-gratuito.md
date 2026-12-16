@@ -114,7 +114,11 @@
   pooler** (porta 5432 no host do pooler) — a conexão direta
   (`db.<ref>.supabase.co`) é IPv6-only no Free e os runners do
   GitHub Actions só têm IPv4, então ela falharia lá. As duas strings
-  levam `?sslmode=require` e usuário `postgres.<project-ref>`.
+  levam `?uselibpqcompat=true&sslmode=require` e usuário `postgres.<project-ref>`.
+  Não usar `?sslmode=require` sozinho: o driver `pg` o trata como
+  verificação completa e a conexão com o pooler falha com
+  `SELF_SIGNED_CERT_IN_CHAIN` (confirmado na execução ETL ANP #3,
+  em 2026-12-16; a #4, com o sufixo corrigido, passou).
 
 ## Decisões pendentes de Adriano
 
