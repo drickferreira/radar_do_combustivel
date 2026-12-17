@@ -1,7 +1,6 @@
 import fs from 'node:fs/promises';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import XLSX from 'xlsx';
-import { ensureDimId } from './dims.js';
 import { digitsOnly } from './normalize.js';
 
 const FISC_URL =
@@ -43,6 +42,83 @@ function isInfracao(procedimento: string | null): boolean {
   return INFRACAO_HINTS.some((h) => p.includes(h));
 }
 
+type FiscRow = {
+  cnpj: string;
+  posto_id: string | null;
+  data_df: string;
+  numero_documento: string;
+  segmento: string | null;
+  procedimento: string;
+  resultado: string;
+  is_infracao: boolean;
+};
+
+/** Garante as dimensões em lote (insert distinct + select) e devolve nome -> id. */
+async function ensureDims(
+  client: PoolClient,
+  table: 'fisc_segmentos' | 'fisc_procedimentos',
+  nomes: string[],
+): Promise<Map<string, number>> {
+  const distinct = [...new Set(nomes)];
+  if (distinct.length === 0) return new Map();
+  await client.query(
+    `INSERT INTO ${table} (nome)
+     SELECT unnest($1::text[])
+     ON CONFLICT (nome) DO NOTHING`,
+    [distinct],
+  );
+  const { rows } = await client.query<{ id: string; nome: string }>(
+    `SELECT id, nome FROM ${table} WHERE nome = ANY($1)`,
+    [distinct],
+  );
+  return new Map(rows.map((r) => [r.nome, Number(r.id)]));
+}
+
+/**
+ * Upsert em lote via jsonb_to_recordset: 1 query por chunk de 1.000,
+ * em vez de 1 query por linha (+ selects de posto/dims). Na execução
+ * ETL ANP #9 (2026-12-16), o modo registro a registro fez 44.200 de
+ * 247.448 linhas em 2h e estourou o timeout do workflow.
+ */
+async function upsertChunk(
+  client: PoolClient,
+  chunk: FiscRow[],
+  segmentoIds: Map<string, number>,
+  procedimentoIds: Map<string, number>,
+): Promise<void> {
+  const payload = chunk.map((r) => ({
+    cnpj: r.cnpj,
+    posto_id: r.posto_id,
+    data_df: r.data_df,
+    numero_documento: r.numero_documento,
+    segmento_id: r.segmento ? (segmentoIds.get(r.segmento) ?? null) : null,
+    procedimento_id: procedimentoIds.get(r.procedimento),
+    resultado: r.resultado,
+    is_infracao: r.is_infracao,
+  }));
+  await client.query(
+    `
+    INSERT INTO fiscalizacoes (
+      cnpj, posto_id, data_df, numero_documento, segmento_id, procedimento_id,
+      resultado, is_infracao
+    )
+    SELECT
+      r.cnpj, r.posto_id, r.data_df, r.numero_documento, r.segmento_id,
+      r.procedimento_id, r.resultado, r.is_infracao
+    FROM jsonb_to_recordset($1::jsonb) AS r(
+      cnpj text, posto_id bigint, data_df date, numero_documento text,
+      segmento_id smallint, procedimento_id smallint, resultado text,
+      is_infracao boolean
+    )
+    ON CONFLICT (cnpj, numero_documento, procedimento_id, resultado, data_df) DO UPDATE SET
+      posto_id = EXCLUDED.posto_id,
+      segmento_id = EXCLUDED.segmento_id,
+      is_infracao = EXCLUDED.is_infracao
+    `,
+    [JSON.stringify(payload)],
+  );
+}
+
 export async function ingestFiscalizacao(pool: Pool): Promise<number> {
   let buffer: Buffer;
   try {
@@ -67,88 +143,84 @@ export async function ingestFiscalizacao(pool: Pool): Promise<number> {
   const sheet = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: null });
 
-  const segmentoCache = new Map<string, number>();
-  const procedimentoCache = new Map<string, number>();
-  const postoCache = new Map<string, string | null>();
+  // Mapa cnpj -> posto_id numa query só (mesmo padrão do SHPC).
+  const { rows: postoRows } = await pool.query<{ id: string; cnpj: string }>(
+    'SELECT id, cnpj FROM postos',
+  );
+  const postoByCnpj = new Map(postoRows.map((r) => [r.cnpj, r.id]));
+
+  const parsed: FiscRow[] = [];
+  for (const row of rows) {
+    const cnpj = digitsOnly(String(row['CNPJ/CPF'] ?? ''));
+    if (cnpj.length !== 14) continue;
+    const procedimento = row['Procedimento de Fiscalização']
+      ? String(row['Procedimento de Fiscalização'])
+      : '';
+    const segmento = row['Segmento Fiscalizado']
+      ? String(row['Segmento Fiscalizado'])
+      : null;
+    parsed.push({
+      cnpj,
+      posto_id: postoByCnpj.get(cnpj) ?? null,
+      data_df: excelSerialToIso(row['DATA DO DF']) ?? '1970-01-01',
+      numero_documento:
+        row['Número do Documento'] != null ? String(row['Número do Documento']) : '',
+      segmento: segmento === '' ? null : segmento,
+      procedimento,
+      resultado: row['Resultado'] ? String(row['Resultado']) : '',
+      is_infracao: isInfracao(procedimento || null),
+    });
+  }
+
+  // ON CONFLICT não aceita a mesma chave duas vezes no mesmo comando.
+  const deduped = [
+    ...new Map(
+      parsed.map((r) => [
+        `${r.cnpj}|${r.numero_documento}|${r.procedimento}|${r.resultado}|${r.data_df}`,
+        r,
+      ]),
+    ).values(),
+  ];
+  console.log(
+    `[etl] fiscalização parsed=${parsed.length} deduped=${deduped.length} total_xlsx=${rows.length}`,
+  );
+
+  const client = await pool.connect();
+  let segmentoIds: Map<string, number>;
+  let procedimentoIds: Map<string, number>;
+  try {
+    segmentoIds = await ensureDims(
+      client,
+      'fisc_segmentos',
+      deduped.flatMap((r) => (r.segmento ? [r.segmento] : [])),
+    );
+    procedimentoIds = await ensureDims(
+      client,
+      'fisc_procedimentos',
+      deduped.map((r) => r.procedimento),
+    );
+  } finally {
+    client.release();
+  }
 
   let upserted = 0;
-  const chunkSize = 200;
-  for (let i = 0; i < rows.length; i += chunkSize) {
-    const chunk = rows.slice(i, i + chunkSize);
-    const client = await pool.connect();
+  const chunkSize = 1000;
+  for (let i = 0; i < deduped.length; i += chunkSize) {
+    const chunk = deduped.slice(i, i + chunkSize);
+    const chunkClient = await pool.connect();
     try {
-      await client.query('BEGIN');
-      for (const row of chunk) {
-        const cnpj = digitsOnly(String(row['CNPJ/CPF'] ?? ''));
-        if (cnpj.length !== 14) continue;
-
-        const procedimentoNome = row['Procedimento de Fiscalização']
-          ? String(row['Procedimento de Fiscalização'])
-          : '';
-        const resultado = row['Resultado'] ? String(row['Resultado']) : '';
-        const dataDf = excelSerialToIso(row['DATA DO DF']);
-        const numero =
-          row['Número do Documento'] != null ? String(row['Número do Documento']) : '';
-        const segmentoNome = row['Segmento Fiscalizado']
-          ? String(row['Segmento Fiscalizado'])
-          : null;
-
-        let postoId = postoCache.get(cnpj);
-        if (postoId === undefined) {
-          const posto = await client.query<{ id: string }>(
-            'SELECT id FROM postos WHERE cnpj = $1',
-            [cnpj],
-          );
-          postoId = posto.rows[0]?.id ?? null;
-          postoCache.set(cnpj, postoId);
-        }
-
-        const procedimentoId = await ensureDimId(
-          client,
-          'fisc_procedimentos',
-          procedimentoNome,
-          procedimentoCache,
-        );
-        const segmentoId =
-          segmentoNome == null || segmentoNome === ''
-            ? null
-            : await ensureDimId(client, 'fisc_segmentos', segmentoNome, segmentoCache);
-
-        await client.query(
-          `
-          INSERT INTO fiscalizacoes (
-            cnpj, posto_id, data_df, numero_documento, segmento_id, procedimento_id,
-            resultado, is_infracao
-          ) VALUES (
-            $1,$2,$3::date,$4,$5,$6,$7,$8
-          )
-          ON CONFLICT (cnpj, numero_documento, procedimento_id, resultado, data_df) DO UPDATE SET
-            posto_id = EXCLUDED.posto_id,
-            segmento_id = EXCLUDED.segmento_id,
-            is_infracao = EXCLUDED.is_infracao
-          `,
-          [
-            cnpj,
-            postoId,
-            dataDf ?? '1970-01-01',
-            numero,
-            segmentoId,
-            procedimentoId,
-            resultado,
-            isInfracao(procedimentoNome || null),
-          ],
-        );
-        upserted += 1;
-      }
-      await client.query('COMMIT');
+      await chunkClient.query('BEGIN');
+      await upsertChunk(chunkClient, chunk, segmentoIds, procedimentoIds);
+      await chunkClient.query('COMMIT');
+      upserted += chunk.length;
     } catch (err) {
-      await client.query('ROLLBACK');
+      await chunkClient.query('ROLLBACK');
       throw err;
     } finally {
-      client.release();
+      chunkClient.release();
     }
-    if ((i / chunkSize) % 20 === 0) {
-      console.log(`[etl] fiscalização progress ${Math.min(i + chunkSize, rows.length)}/${rows.length}`);
+    if (upserted % 20000 < chunkSize || upserted === deduped.length) {
+      console.log(`[etl] fiscalização progress ${upserted}/${deduped.length}`);
     }
   }
   return upserted;
