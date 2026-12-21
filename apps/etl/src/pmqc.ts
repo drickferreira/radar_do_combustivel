@@ -387,5 +387,16 @@ export async function ingestPmqc(pool: Pool, months = 6): Promise<number> {
   if (loaded === 0) {
     console.warn('[etl] PMQC: nenhum mês disponível na fonte');
   }
+
+  // Retenção: mantém só a janela carregada (últimos `months` meses de
+  // coleta); amostras mais antigas saem (ensaios vão junto via CASCADE).
+  const pruned = await pool.query(
+    `DELETE FROM pmqc_amostras
+     WHERE data_coleta < (SELECT MAX(data_coleta) FROM pmqc_amostras)
+       - ($1 || ' months')::interval`,
+    [months],
+  );
+  console.log(`[etl] PMQC pruned old samples deleted=${pruned.rowCount ?? 0}`);
+
   return upserted;
 }
