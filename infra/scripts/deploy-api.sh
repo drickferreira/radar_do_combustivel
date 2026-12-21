@@ -49,7 +49,6 @@ run() {
 
 if [ "$DRY_RUN" != "1" ]; then
   command -v gcloud >/dev/null || { echo "gcloud não encontrado no PATH." >&2; exit 1; }
-  command -v docker >/dev/null || { echo "docker não encontrado no PATH." >&2; exit 1; }
 
   if ! gcloud secrets describe "$SECRET" --project="$PROJECT_ID" >/dev/null 2>&1; then
     cat >&2 <<EOF
@@ -67,7 +66,7 @@ fi
 
 run gcloud config set project "$PROJECT_ID"
 run gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
-  secretmanager.googleapis.com --project="$PROJECT_ID"
+  secretmanager.googleapis.com cloudbuild.googleapis.com --project="$PROJECT_ID"
 
 if [ "$DRY_RUN" = "1" ]; then
   run gcloud artifacts repositories create "$REPO" \
@@ -96,9 +95,21 @@ else
     --project="$PROJECT_ID" >/dev/null
 fi
 
-run gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
-run docker build -f apps/api/Dockerfile -t "$IMAGE" .
-run docker push "$IMAGE"
+# Build remoto no Cloud Build: o push local a partir do Cloud Shell foi
+# recusado (connection refused ao Artifact Registry em 2026-12-21); o
+# Cloud Build builda e publica a imagem por dentro do Google.
+if [ "$DRY_RUN" = "1" ]; then
+  run gcloud builds submit --config=/tmp/radar-cloudbuild.yaml --project="$PROJECT_ID" .
+else
+  cat > /tmp/radar-cloudbuild.yaml <<EOF
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -f, apps/api/Dockerfile, -t, $IMAGE, .]
+images:
+  - $IMAGE
+EOF
+  gcloud builds submit --config=/tmp/radar-cloudbuild.yaml --project="$PROJECT_ID" .
+fi
 
 # Custo zero: escala a zero, teto baixo de instâncias e pool pequeno no
 # Supabase. CORS desligado porque o cliente é o app nativo (sem navegador);
