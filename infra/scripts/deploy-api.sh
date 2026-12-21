@@ -82,17 +82,23 @@ else
          --project="$PROJECT_ID"
 fi
 
-# A conta de serviço padrão do Cloud Run precisa ler o secret.
+# A conta de serviço padrão do Cloud Run precisa ler os secrets
+# (banco e chave do Resend do formulário de contato).
+RESEND_SECRET="${RESEND_SECRET:-radar-resend-key}"
 if [ "$DRY_RUN" = "1" ]; then
-  run gcloud secrets add-iam-policy-binding "$SECRET" \
-    --member="serviceAccount:<numero-do-projeto>-compute@developer.gserviceaccount.com" \
-    --role="roles/secretmanager.secretAccessor" --project="$PROJECT_ID"
+  for s in "$SECRET" "$RESEND_SECRET"; do
+    run gcloud secrets add-iam-policy-binding "$s" \
+      --member="serviceAccount:<numero-do-projeto>-compute@developer.gserviceaccount.com" \
+      --role="roles/secretmanager.secretAccessor" --project="$PROJECT_ID"
+  done
 else
   PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
-  gcloud secrets add-iam-policy-binding "$SECRET" \
-    --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
-    --role="roles/secretmanager.secretAccessor" \
-    --project="$PROJECT_ID" >/dev/null
+  for s in "$SECRET" "$RESEND_SECRET"; do
+    gcloud secrets add-iam-policy-binding "$s" \
+      --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+      --role="roles/secretmanager.secretAccessor" \
+      --project="$PROJECT_ID" >/dev/null
+  done
 fi
 
 # Build remoto no Cloud Build: o push local a partir do Cloud Shell foi
@@ -127,7 +133,7 @@ run gcloud run deploy "$SERVICE" \
   --timeout=30s \
   --min-instances=0 \
   --max-instances="$MAX_INSTANCES" \
-  --set-secrets="DATABASE_URL=${SECRET}:latest" \
+  --set-secrets="DATABASE_URL=${SECRET}:latest,RESEND_API_KEY=${RESEND_SECRET}:latest" \
   --set-env-vars="NODE_ENV=production,DB_POOL_MAX=5,CORS_ORIGIN=https://drickferreira.github.io,CONTATO_EMAIL=drickferreira@gmail.com,RATE_LIMIT_MAX=120" \
   --project="$PROJECT_ID"
 

@@ -19,7 +19,11 @@ const TIPOS = new Set([
 async function enviarEmail(m: Required<Omit<ContatoBody, 'website'>>) {
   const key = process.env.RESEND_API_KEY;
   const destino = process.env.CONTATO_EMAIL;
-  if (!key || !destino) return false;
+  if (!key || !destino) {
+    throw new Error(
+      `configuração de e-mail ausente (RESEND_API_KEY=${key ? 'ok' : 'faltando'}, CONTATO_EMAIL=${destino ? 'ok' : 'faltando'})`,
+    );
+  }
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
