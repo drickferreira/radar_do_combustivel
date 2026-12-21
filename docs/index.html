@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar do Combustível — postos, preços e qualidade perto de você</title>
+<meta name="description" content="Aplicativo gratuito para encontrar postos de combustível no Brasil com preços, qualidade e fiscalizações da ANP.">
+<style>
+  :root{--green:#19c058;--dark:#0b2e1a;--ink:#123324;--muted:#4a6355;--bg:#f4faf6;--card:#fff}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(160deg,var(--dark),#0e4d2a);color:#fff;padding:56px 20px 64px;text-align:center}
+  header img{width:112px;height:112px;border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  h1{margin:20px 0 8px;font-size:2.2rem;line-height:1.15}
+  .sub{margin:0 auto;max-width:560px;color:#cdeeda;font-size:1.1rem;line-height:1.5}
+  .cta{display:inline-block;margin-top:28px;background:var(--green);color:#fff;font-weight:700;font-size:1.05rem;
+       padding:16px 34px;border-radius:999px;text-decoration:none;box-shadow:0 8px 22px rgba(25,192,88,.45)}
+  .cta small{display:block;font-weight:400;font-size:.8rem;opacity:.9;margin-top:2px}
+  main{max-width:880px;margin:0 auto;padding:40px 20px 16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid #dcebe1;border-radius:16px;padding:22px}
+  .card h3{margin:0 0 8px;font-size:1.05rem} .card p{margin:0;color:var(--muted);line-height:1.55}
+  section{margin:40px 0} h2{font-size:1.4rem;margin:0 0 14px}
+  ol{line-height:1.7;color:var(--muted);padding-left:22px} ol b{color:var(--ink)}
+  .note{background:#e9f7ee;border:1px solid #bfe6cc;border-radius:14px;padding:18px 20px;color:var(--muted);line-height:1.6}
+  footer{max-width:880px;margin:0 auto;padding:24px 20px 48px;color:var(--muted);font-size:.92rem;line-height:1.7}
+  footer a{color:#0e7a3c}
+</style>
+</head>
+<body>
+<header>
+  <img src="https://raw.githubusercontent.com/drickferreira/radar_do_combustivel/main/apps/mobile/assets/icon.png" alt="Ícone do Radar do Combustível">
+  <h1>Radar do Combustível</h1>
+  <p class="sub">Encontre postos perto de você com preço, nota de qualidade e histórico de fiscalização — direto dos dados abertos da ANP. Grátis, sem cadastro.</p>
+  <a class="cta" href="https://github.com/drickferreira/radar_do_combustivel/releases/latest">Baixar o aplicativo (Android)<small>versão beta · arquivo APK</small></a>
+</header>
+<main>
+  <div class="grid">
+    <div class="card"><h3>🗺️ Postos no mapa</h3><p>Mais de 45 mil postos de todo o Brasil, com nota de qualidade colorida no mapa: verde, amarelo ou vermelho.</p></div>
+    <div class="card"><h3>⛽ Preço coletado</h3><p>Preços da pesquisa semanal da ANP, com a data da coleta, para você comparar antes de abastecer.</p></div>
+    <div class="card"><h3>🔬 Qualidade do combustível</h3><p>Resultados das análises laboratoriais do PMQC/ANP nos postos amostrados.</p></div>
+    <div class="card"><h3>📋 Fiscalizações</h3><p>Histórico de fiscalizações da ANP em cada posto, sem letra miúda.</p></div>
+    <div class="card"><h3>⚖️ Comparar postos</h3><p>Coloque até 3 postos lado a lado e escolha com calma.</p></div>
+    <div class="card"><h3>⭐ Favoritos</h3><p>Salve os postos que você usa. Fica só no seu aparelho, sem conta e sem rastreamento.</p></div>
+  </div>
+
+  <section>
+    <h2>Como instalar (beta)</h2>
+    <ol>
+      <li>Toque em <b>Baixar o aplicativo</b> e baixe o arquivo <b>.apk</b> mais recente.</li>
+      <li>Abra o arquivo baixado. O Android vai pedir permissão para instalar apps de fora da loja — permita para o seu navegador.</li>
+      <li>Instale, abra o app e permita o acesso à <b>localização</b> para ver os postos perto de você.</li>
+    </ol>
+    <div class="note">Estamos em fase de teste (beta) e ainda fora da Play Store. Se algo não funcionar, ou se tiver uma sugestão, conte para a gente — é assim que o app melhora.</div>
+  </section>
+
+  <section>
+    <h2>Sugestões e problemas</h2>
+    <p style="color:var(--muted)">Encontrou um posto com informação errada, um erro no app ou teve uma ideia? Conta pra gente:</p>
+    <form action="https://formsubmit.co/drickferreira@gmail.com" method="POST" style="background:var(--card);border:1px solid #dcebe1;border-radius:16px;padding:22px;display:grid;gap:14px">
+      <input type="hidden" name="_subject" value="[Radar do Combustível] Nova mensagem pelo site">
+      <input type="hidden" name="_template" value="table">
+      <input type="hidden" name="_next" value="https://drickferreira.github.io/radar_do_combustivel/obrigado.html">
+      <input type="text" name="_honey" style="display:none">
+      <label>Tipo
+        <select name="tipo" required style="width:100%;padding:12px;border:1px solid #c8dccf;border-radius:10px;margin-top:6px;font:inherit">
+          <option value="">Selecione…</option>
+          <option>Sugestão</option>
+          <option>Problema no app</option>
+          <option>Informação errada de um posto</option>
+          <option>Outro</option>
+        </select>
+      </label>
+      <label>Sua mensagem
+        <textarea name="mensagem" required rows="4" placeholder="Conta o que aconteceu ou a sua ideia…" style="width:100%;padding:12px;border:1px solid #c8dccf;border-radius:10px;margin-top:6px;font:inherit"></textarea>
+      </label>
+      <label>Cidade/UF (opcional)
+        <input type="text" name="cidade" placeholder="Ex.: Duque de Caxias/RJ" style="width:100%;padding:12px;border:1px solid #c8dccf;border-radius:10px;margin-top:6px;font:inherit">
+      </label>
+      <label>Seu e-mail (opcional, só se quiser resposta)
+        <input type="email" name="email" placeholder="voce@exemplo.com" style="width:100%;padding:12px;border:1px solid #c8dccf;border-radius:10px;margin-top:6px;font:inherit">
+      </label>
+      <button type="submit" style="background:var(--green);color:#fff;font-weight:700;font-size:1rem;padding:14px;border:0;border-radius:999px;cursor:pointer">Enviar</button>
+    </form>
+  </section>
+</main>
+<footer>
+  Dados de postos, preços, qualidade e fiscalizações: <b>dados abertos da ANP</b>, que podem estar atrasados ou refletir amostragens. Confira sempre o preço na bomba antes de abastecer. Este aplicativo não substitui o aplicativo oficial ANP com VC – Postos.<br>
+  Mapa: © OpenStreetMap contributors, via OpenFreeMap. ·
+  <a href="privacidade.html">Política de privacidade</a> ·
+  <a href="https://github.com/drickferreira/radar_do_combustivel">Código-fonte no GitHub</a>
+</footer>
+</body>
+</html>
