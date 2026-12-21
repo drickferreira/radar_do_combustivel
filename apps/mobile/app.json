@@ -1,1 +1,61 @@
-ewogICJleHBvIjogewogICAgIm5hbWUiOiAiUmFkYXIgZG8gQ29tYnVzdMOtdmVsIiwKICAgICJzbHVnIjogInJhZGFyLWRvLWNvbWJ1c3RpdmVsIiwKICAgICJ2ZXJzaW9uIjogIjEuMC4wIiwKICAgICJvcmllbnRhdGlvbiI6ICJwb3J0cmFpdCIsCiAgICAiaWNvbiI6ICIuL2Fzc2V0cy9pY29uLnBuZyIsCiAgICAic2NoZW1lIjogInJhZGFyIiwKICAgICJ1c2VySW50ZXJmYWNlU3R5bGUiOiAibGlnaHQiLAogICAgIm5ld0FyY2hFbmFibGVkIjogdHJ1ZSwKICAgICJzcGxhc2giOiB7CiAgICAgICJpbWFnZSI6ICIuL2Fzc2V0cy9zcGxhc2gtaWNvbi5wbmciLAogICAgICAicmVzaXplTW9kZSI6ICJjb250YWluIiwKICAgICAgImJhY2tncm91bmRDb2xvciI6ICIjMTlDMDU4IgogICAgfSwKICAgICJpb3MiOiB7CiAgICAgICJzdXBwb3J0c1RhYmxldCI6IHRydWUsCiAgICAgICJidW5kbGVJZGVudGlmaWVyIjogImJyLmNvbS5yYWRhci5kb2NvbWJ1c3RpdmVsIiwKICAgICAgImluZm9QbGlzdCI6IHsKICAgICAgICAiTlNMb2NhdGlvbldoZW5JblVzZVVzYWdlRGVzY3JpcHRpb24iOiAiTyBSYWRhciBkbyBDb21idXN0w612ZWwgdXNhIHN1YSBsb2NhbGl6YcOnw6NvIHBhcmEgbW9zdHJhciBwb3N0b3MgcHLDs3hpbW9zLiIKICAgICAgfQogICAgfSwKICAgICJhbmRyb2lkIjogewogICAgICAicGFja2FnZSI6ICJici5jb20ucmFkYXIuZG9jb21idXN0aXZlbCIsCiAgICAgICJhZGFwdGl2ZUljb24iOiB7CiAgICAgICAgImJhY2tncm91bmRDb2xvciI6ICIjMTlDMDU4IiwKICAgICAgICAiZm9yZWdyb3VuZEltYWdlIjogIi4vYXNzZXRzL2FuZHJvaWQtaWNvbi1mb3JlZ3JvdW5kLnBuZyIsCiAgICAgICAgImJhY2tncm91bmRJbWFnZSI6ICIuL2Fzc2V0cy9hbmRyb2lkLWljb24tYmFja2dyb3VuZC5wbmciLAogICAgICAgICJtb25vY2hyb21lSW1hZ2UiOiAiLi9hc3NldHMvYW5kcm9pZC1pY29uLW1vbm9jaHJvbWUucG5nIgogICAgICB9LAogICAgICAicGVybWlzc2lvbnMiOiBbCiAgICAgICAgIkFDQ0VTU19DT0FSU0VfTE9DQVRJT04iLAogICAgICAgICJBQ0NFU1NfRklORV9MT0NBVElPTiIKICAgICAgXSwKICAgICAgInByZWRpY3RpdmVCYWNrR2VzdHVyZUVuYWJsZWQiOiBmYWxzZQogICAgfSwKICAgICJ3ZWIiOiB7CiAgICAgICJmYXZpY29uIjogIi4vYXNzZXRzL2Zhdmljb24ucG5nIgogICAgfSwKICAgICJwbHVnaW5zIjogWwogICAgICAiZXhwby1yb3V0ZXIiLAogICAgICAiZXhwby1kZXYtY2xpZW50IiwKICAgICAgWwogICAgICAgICJleHBvLWxvY2F0aW9uIiwKICAgICAgICB7CiAgICAgICAgICAibG9jYXRpb25XaGVuSW5Vc2VQZXJtaXNzaW9uIjogIk8gUmFkYXIgZG8gQ29tYnVzdMOtdmVsIHVzYSBzdWEgbG9jYWxpemHDp8OjbyBwYXJhIG1vc3RyYXIgcG9zdG9zIHByw7N4aW1vcy4iCiAgICAgICAgfQogICAgICBdLAogICAgICAiQG1hcGxpYnJlL21hcGxpYnJlLXJlYWN0LW5hdGl2ZSIKICAgIF0sCiAgICAiZXhwZXJpbWVudHMiOiB7CiAgICAgICJ0eXBlZFJvdXRlcyI6IHRydWUKICAgIH0sCiAgICAib3duZXIiOiAiZHJpY2tmZXJyZWlyYXMtdGVhbSIsCiAgICAiZXh0cmEiOiB7CiAgICAgICJlYXMiOiB7CiAgICAgICAgInByb2plY3RJZCI6ICJmYjMxM2E2Ni00NDMwLTRlNDktOTMyMC03Yjk0YTEwYjUzNjQiCiAgICAgIH0KICAgIH0KICB9Cn0K
+{
+  "expo": {
+    "name": "Radar do Combustível",
+    "slug": "radar-do-combustivel",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "radar",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#19C058"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "br.com.radar.docombustivel",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "O Radar do Combustível usa sua localização para mostrar postos próximos."
+      }
+    },
+    "android": {
+      "package": "br.com.radar.docombustivel",
+      "adaptiveIcon": {
+        "backgroundColor": "#19C058",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-dev-client",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O Radar do Combustível usa sua localização para mostrar postos próximos."
+        }
+      ],
+      "@maplibre/maplibre-react-native"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "owner": "drickferreiras-team",
+    "extra": {
+      "eas": {
+        "projectId": "fb313a66-4430-4e49-9320-7b94a10b5364"
+      }
+    }
+  }
+}
