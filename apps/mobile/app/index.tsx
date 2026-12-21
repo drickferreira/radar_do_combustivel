@@ -12,7 +12,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PostoListItem } from '../src/components/PostoListItem';
 import { PostoMap } from '../src/components/PostoMap';
-import { getApiBaseUrl } from '../src/config';
 import { COMPARE_MAX, useCompareSelection } from '../src/hooks/useCompareSelection';
 import { useNearbyPostos } from '../src/hooks/useNearbyPostos';
 import { useUserLocation } from '../src/hooks/useUserLocation';
@@ -44,8 +43,8 @@ export default function HomeScreen() {
     if (nearby.items.length === 0) {
       return 'Nenhum posto neste raio — mova o mapa ou amplie a busca.';
     }
-    const base = `${nearby.items.length} posto(s) · ${getApiBaseUrl()}`;
-    if (location.usingFallback) return `${base} · fallback Duque de Caxias`;
+    const base = `${nearby.items.length} posto(s) perto de você`;
+    if (location.usingFallback) return `${base} · localização aproximada (Duque de Caxias)`;
     return base;
   }, [
     location.loading,
