@@ -1,0 +1,39 @@
+# Health check diário do banco (Supabase Free).
+# Destino no repo: .github/workflows/supabase-keepalive.yml
+# Usa o secret DATABASE_URL que o ETL já usa — nenhum secret novo.
+# Uma query leve por dia gera a atividade de banco que o plano Free
+# espera (algumas requisições por dia); o ETL semanal, sozinho,
+# pode não bastar para evitar a pausa por inatividade.
+# Custo: ~1 minuto de GitHub Actions por dia (dentro do free tier).
+
+name: Supabase keep-alive
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Diário, 12:00 UTC = 09:00 em America/Sao_Paulo
+    - cron: '0 12 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Query leve no banco
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::warning::Secret DATABASE_URL não configurado; ping ignorado."
+            exit 0
+          fi
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -tAc \
+            "select count(*) from postos" \
+            | xargs -I{} echo "postos no banco: {}"
