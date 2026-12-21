@@ -8,6 +8,7 @@ const MIGRATIONS = [
   '002_qualidade.sql',
   '003_precos.sql',
   '004_score_amostras.sql',
+  '005_contato.sql',
 ] as const;
 
 export async function migrate(pool: Pool): Promise<void> {

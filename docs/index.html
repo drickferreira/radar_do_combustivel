@@ -56,11 +56,8 @@
   <section>
     <h2>Sugestões e problemas</h2>
     <p style="color:var(--muted)">Encontrou um posto com informação errada, um erro no app ou teve uma ideia? Conta pra gente:</p>
-    <form action="https://formsubmit.co/drickferreira@gmail.com" method="POST" style="background:var(--card);border:1px solid #dcebe1;border-radius:16px;padding:22px;display:grid;gap:14px">
-      <input type="hidden" name="_subject" value="[Radar do Combustível] Nova mensagem pelo site">
-      <input type="hidden" name="_template" value="table">
-      <input type="hidden" name="_next" value="https://drickferreira.github.io/radar_do_combustivel/obrigado.html">
-      <input type="text" name="_honey" style="display:none">
+    <form id="contato" style="background:var(--card);border:1px solid #dcebe1;border-radius:16px;padding:22px;display:grid;gap:14px">
+      <input type="text" name="website" tabindex="-1" autocomplete="off" style="display:none">
       <label>Tipo
         <select name="tipo" required style="width:100%;padding:12px;border:1px solid #c8dccf;border-radius:10px;margin-top:6px;font:inherit">
           <option value="">Selecione…</option>
@@ -79,8 +76,30 @@
       <label>Seu e-mail (opcional, só se quiser resposta)
         <input type="email" name="email" placeholder="voce@exemplo.com" style="width:100%;padding:12px;border:1px solid #c8dccf;border-radius:10px;margin-top:6px;font:inherit">
       </label>
-      <button type="submit" style="background:var(--green);color:#fff;font-weight:700;font-size:1rem;padding:14px;border:0;border-radius:999px;cursor:pointer">Enviar</button>
+      <button type="submit" id="contato-btn" style="background:var(--green);color:#fff;font-weight:700;font-size:1rem;padding:14px;border:0;border-radius:999px;cursor:pointer">Enviar</button>
+    <p id="contato-msg" style="margin:0;color:var(--muted)"></p>
     </form>
+    <script>
+      document.getElementById('contato').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('contato-btn');
+        const msg = document.getElementById('contato-msg');
+        btn.disabled = true; btn.textContent = 'Enviando…'; msg.textContent = '';
+        const data = Object.fromEntries(new FormData(e.target).entries());
+        try {
+          const r = await fetch('https://radar-api-534641757434.southamerica-east1.run.app/contato', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+          });
+          if (!r.ok) throw new Error(r.status);
+          location.href = 'obrigado.html';
+        } catch {
+          btn.disabled = false; btn.textContent = 'Enviar';
+          msg.textContent = 'Não consegui enviar agora. Tenta de novo em alguns segundos?';
+        }
+      });
+    </script>
   </section>
 </main>
 <footer>

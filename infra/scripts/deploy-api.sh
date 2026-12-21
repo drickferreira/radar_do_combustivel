@@ -112,8 +112,9 @@ EOF
 fi
 
 # Custo zero: escala a zero, teto baixo de instâncias e pool pequeno no
-# Supabase. CORS desligado porque o cliente é o app nativo (sem navegador);
-# se surgir uma versão web, definir CORS_ORIGIN com a origem dela.
+# Supabase. CORS liberado só para o hotsite (formulário de contato);
+# o app nativo não usa CORS. RESEND_API_KEY vem do Secret Manager
+# (secret radar-resend-key); CONTATO_EMAIL é o destino das mensagens.
 run gcloud run deploy "$SERVICE" \
   --image="$IMAGE" \
   --region="$REGION" \
@@ -127,7 +128,7 @@ run gcloud run deploy "$SERVICE" \
   --min-instances=0 \
   --max-instances="$MAX_INSTANCES" \
   --set-secrets="DATABASE_URL=${SECRET}:latest" \
-  --set-env-vars="NODE_ENV=production,DB_POOL_MAX=5,CORS_ORIGIN=false,RATE_LIMIT_MAX=120" \
+  --set-env-vars="NODE_ENV=production,DB_POOL_MAX=5,CORS_ORIGIN=https://drickferreira.github.io,CONTATO_EMAIL=drickferreira@gmail.com,RATE_LIMIT_MAX=120" \
   --project="$PROJECT_ID"
 
 if [ "$DRY_RUN" = "1" ]; then

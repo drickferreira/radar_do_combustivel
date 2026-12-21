@@ -10,6 +10,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { APP_NAME, type HealthStatus } from '@radar/shared';
 import { pingDb } from './db.js';
 import { postosRoutes } from './routes/postos.js';
+import { contatoRoutes } from './routes/contato.js';
 
 const openapiPath = join(dirname(fileURLToPath(import.meta.url)), '../openapi.json');
 const openapi = JSON.parse(readFileSync(openapiPath, 'utf8')) as unknown;
@@ -129,6 +130,7 @@ export async function createApp(opts: CreateAppOptions = {}): Promise<FastifyIns
       '/postos/:id/precos',
       '/postos/:id/fiscalizacoes',
       '/postos/:id/pmqc',
+      'POST /contato',
     ],
   }));
 
@@ -138,5 +140,6 @@ export async function createApp(opts: CreateAppOptions = {}): Promise<FastifyIns
   });
 
   await app.register(postosRoutes);
+  await app.register(contatoRoutes);
   return app;
 }
