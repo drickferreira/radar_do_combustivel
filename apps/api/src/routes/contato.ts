@@ -40,7 +40,11 @@ async function enviarEmail(m: Required<Omit<ContatoBody, 'website'>>) {
       ].join('\n'),
     }),
   });
-  return res.ok;
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`Resend ${res.status}: ${body.slice(0, 300)}`);
+  }
+  return true;
 }
 
 export async function contatoRoutes(app: FastifyInstance) {
