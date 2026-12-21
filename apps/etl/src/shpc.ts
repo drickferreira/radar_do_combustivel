@@ -330,5 +330,20 @@ export async function ingestShpc(pool: Pool, semesterCount = 1): Promise<number>
   if (loaded === 0) {
     throw new Error('SHPC: nenhum semestre disponível (tente data/shpc/ca-YYYY-SS.zip)');
   }
+
+  // Sem histórico de preços: mantém só a coleta mais recente por posto/produto.
+  const pruned = await pool.query(`
+    DELETE FROM posto_precos pp
+    USING (
+      SELECT cnpj, produto, MAX(data_coleta) AS max_data
+      FROM posto_precos
+      GROUP BY cnpj, produto
+    ) latest
+    WHERE pp.cnpj = latest.cnpj
+      AND pp.produto = latest.produto
+      AND pp.data_coleta < latest.max_data
+  `);
+  console.log(`[etl] SHPC pruned old prices deleted=${pruned.rowCount ?? 0}`);
+
   return upserted;
 }
