@@ -1,1 +1,35 @@
-{"build":{"development":{"android":{"buildType":"apk"},"developmentClient":true,"distribution":"internal"},"preview":{"android":{"buildType":"apk"},"distribution":"internal"},"production":{"android":{"buildType":"app-bundle"},"autoIncrement":true}},"cli":{"appVersionSource":"remote"},"submit":{"production":{}}}
+{
+  "build": {
+    "development": {
+      "android": {
+        "buildType": "apk"
+      },
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "android": {
+        "buildType": "apk"
+      },
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://radar-api-534641757434.southamerica-east1.run.app"
+      }
+    },
+    "production": {
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://radar-api-534641757434.southamerica-east1.run.app"
+      }
+    }
+  },
+  "cli": {
+    "appVersionSource": "remote"
+  },
+  "submit": {
+    "production": {}
+  }
+}

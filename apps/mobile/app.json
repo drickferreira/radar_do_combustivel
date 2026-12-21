@@ -50,6 +50,12 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "owner": "drickferreiras-team",
+    "extra": {
+      "eas": {
+        "projectId": "fb313a66-4430-4e49-9320-7b94a10b5364"
+      }
     }
   }
 }
