@@ -30,10 +30,15 @@ jobs:
     steps:
       - name: Query leve no banco
         run: |
+          set -o pipefail
           if [ -z "$DATABASE_URL" ]; then
             echo "::warning::Secret DATABASE_URL não configurado; ping ignorado."
             exit 0
           fi
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -tAc \
+          # uselibpqcompat é parâmetro do driver pg (Node); o psql/libpq rejeita.
+          PSQL_URL="${DATABASE_URL/uselibpqcompat=true&/}"
+          PSQL_URL="${PSQL_URL/&uselibpqcompat=true/}"
+          PSQL_URL="${PSQL_URL/?uselibpqcompat=true/}"
+          psql "$PSQL_URL" -v ON_ERROR_STOP=1 -tAc \
             "select count(*) from postos" \
             | xargs -I{} echo "postos no banco: {}"
