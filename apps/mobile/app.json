@@ -46,7 +46,8 @@
           "locationWhenInUsePermission": "O Radar do Combustível usa sua localização para mostrar postos próximos."
         }
       ],
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      "./plugins/with-arm64-only.js"
     ],
     "experiments": {
       "typedRoutes": true
