@@ -1,7 +1,6 @@
 # Política de privacidade — Radar do Combustível
 
-> Rascunho para o beta Android (Fase 8), preparado em 2026-12-16.
-> Revisar antes de publicar. Última atualização: a definir na publicação.
+Última atualização: 21 de dezembro de 2026.
 
 O Radar do Combustível é um aplicativo gratuito para localizar postos de
 combustível no Brasil e consultar dados públicos da ANP (Agência Nacional
@@ -17,20 +16,33 @@ preços coletados, qualidade e fiscalizações.
 - **Favoritos e seleções de comparação** ficam salvos somente no seu
   aparelho. Não são enviados para servidores.
 
+## Formulário de contato do site
+
+O site do projeto tem um formulário de sugestões e problemas. Ao enviar,
+você informa o tipo e a mensagem; cidade/UF e e-mail são opcionais (o
+e-mail só é necessário se você quiser resposta). Esses dados ficam
+guardados no banco de dados do projeto e são encaminhados por e-mail ao
+responsável pelo projeto, para tratar a sugestão ou o problema relatado.
+Eles são mantidos pelo tempo necessário para esse atendimento e não são
+usados para publicidade.
+
 ## O que o app não faz
 
-- Não exige cadastro, login, nome, e-mail ou telefone.
+- Não exige cadastro, login, nome, e-mail ou telefone para usar o app.
 - Não usa ferramentas de rastreamento, publicidade ou analytics de
   terceiros.
-- Não vende nem compartilha dados pessoais com terceiros.
+- Não vende dados pessoais. O compartilhamento se limita aos serviços
+  necessários para o funcionamento, listados abaixo.
 - Não acessa contatos, fotos, microfone ou outros arquivos do aparelho.
 
 ## Serviços utilizados
 
-Para funcionar, o app consulta nossa API (hospedada no Google Cloud) e
-carrega o mapa do OpenFreeMap, baseado em dados do OpenStreetMap. Como em
-qualquer conexão de internet, esses serviços podem registrar dados
-técnicos básicos de acesso, como endereço IP, nos logs do servidor.
+Para funcionar, o app consulta nossa API (hospedada no Google Cloud, com
+banco de dados no Supabase) e carrega o mapa do OpenFreeMap, baseado em
+dados do OpenStreetMap. As mensagens do formulário de contato são
+enviadas por e-mail usando o Resend. Como em qualquer conexão de
+internet, esses serviços podem registrar dados técnicos básicos de
+acesso, como endereço IP, nos logs do servidor.
 
 ## Dados dos postos
 
@@ -41,13 +53,13 @@ ANP com VC - Postos.
 
 ## Seus direitos
 
-Como não mantemos cadastro nem histórico identificável de usuários, não
-há dados pessoais seus para consultar ou apagar nos nossos servidores.
 Você pode revogar a permissão de localização a qualquer momento nas
 configurações do Android e apagar os favoritos desinstalando o app ou
-limpando os dados do aplicativo.
+limpando os dados do aplicativo. Se você enviou uma mensagem pelo
+formulário de contato e quer consultar ou apagar os dados dela, peça pelo
+próprio formulário informando o e-mail que você usou no envio.
 
 ## Contato
 
-Dúvidas sobre privacidade: abrir uma issue no repositório do projeto no
-GitHub (github.com/drickferreira/radar_do_combustivel).
+Dúvidas sobre privacidade: use o formulário de sugestões e problemas no
+site do projeto.
